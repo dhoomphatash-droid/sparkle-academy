@@ -42,6 +42,7 @@ describe("files that cannot be used", () => {
     ["bad version", edited((s) => (s.version = "1"))],
     ["too large", edited((s) => (s.extra = "x".repeat(1_000_001)))],
     ["absurdly nested", "[".repeat(500_000)],
+    ["deeply nested progress for an unknown game", fixture.replace('"games": {', `"games": { "other": ${"[".repeat(200_000)}${"]".repeat(200_000)},`)],
   ])("%s", (_, text) => {
     expect(readSave(text, testGames)).toEqual({ ok: false, reason: "unreadable" });
   });

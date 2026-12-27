@@ -47,7 +47,7 @@ Each takes about one or two sessions: first a playable round, then rewards and p
 - The Play button only shows a "come back soon" message. Session 3 replaces it with the home screen.
 
 ### Session 2
-- The project changed from a Windows app to browser only. The unfinished Windows version is kept on the branch `claude/session-2-windows-installer`; nothing here depends on it.
+- The project changed from a Windows app to browser only. The unfinished Windows version was on a branch that has since been deleted; nothing here depends on it.
 - Publishing needs GitHub Pages switched on once: repository Settings, Pages, Source: "GitHub Actions".
 - Offline play is tested in Chromium only. Real Safari on a Mac and Edge on Windows still need a quick try by hand.
 - Confirmed by hand in Safari on a Mac. Edge or Chrome on Windows is still to be tried.
@@ -134,3 +134,9 @@ Each takes about one or two sessions: first a playable round, then rewards and p
 - The number pad moved to `src/core/number-pad.ts`, so any game can use it.
 - The Grown-ups page shows the version, from `package.json`. Raise it with every change the owner will want to recognise.
 - Not tested by hand: the game on the Windows PC in Edge or Chrome, apart from what the owner reports from play tests.
+
+### Security review
+- No serious problems found. Malicious save files (code in every text field, prototype tricks, oversized) ran nothing.
+- Fixed: a save file with extreme nesting was accepted and then broke saving until the page was reloaded. It is now refused.
+- Actions are pinned to commits, npm warnings are cleared by an override, and `SECURITY.md` says how to report a problem.
+- For the owner, in repository settings: Dependabot alerts, private vulnerability reporting, and requiring the `check` job before merging.

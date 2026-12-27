@@ -45,6 +45,11 @@ Read `docs/PLAN.md` first: it holds the session plan and current status.
 - A game id is permanent, because save files use it.
 - Ask before a loaded file replaces existing progress.
 
+## Security
+- Pin every GitHub Action to a full commit, with its version in a comment. Give workflows the fewest permissions they need.
+- `overrides` in `package.json` moves the offline tool to a patched `glob`. Remove it once `workbox-build` depends on glob 15 or newer.
+- `npm audit` should report nothing.
+
 ## Child safety (always applies)
 - No ads, accounts, analytics, chat, purchases or external links in the child's screens.
 - No requests to any other site. Progress stays on the computer and is never uploaded.
