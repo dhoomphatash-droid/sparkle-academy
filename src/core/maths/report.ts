@@ -1,9 +1,9 @@
 import { download, localDate } from "../download";
-import { type Answer, type QuestionStats, byQuestion, toCsv, typicalSeconds } from "./history";
+import { type Answer, type QuestionStats, RUSHED_SECONDS, byQuestion, toCsv, typicalSeconds } from "./history";
 import { type Practice, tableProgress } from "./practice";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const STEP_NAMES = { see: "See it", count: "Count it", remember: "Remember it", missing: "Missing number" } as const;
+const STEP_NAMES = { see: "See it", count: "Count it", remember: "Remember it", missing: "Missing number", prove: "Number pad" } as const;
 /** A pattern needs a few answers before it means anything. */
 const ENOUGH = 10;
 
@@ -44,7 +44,7 @@ export function showMathsReport(host: HTMLElement, practice: Practice, history: 
              <button class="quiet-button" type="button" data-csv>Save all answers as a spreadsheet file</button>`
       }
       <h3>Times tables</h3>
-      <p class="small">A question counts as known once it has been remembered without the picture.</p>
+      <p class="small">A question is proven once she answers it on the number pad, with no choices to pick from. Missing it later takes that away until she proves it again.</p>
       ${tablesTable(practice, answers)}`;
   };
 
@@ -82,6 +82,11 @@ export function insights(answers: readonly Answer[]): string[] {
   if (missed && missed.firstTimeRight < missed.asked) {
     result.push(`Most missed: ${name(missed)}, not right first time on ${missed.asked - missed.firstTimeRight} of ${missed.asked} tries.`);
   }
+  const misses = answers.filter((a) => !a.firstTime && !a.helped).length;
+  const rushed = answers.filter((a) => a.rushed).length;
+  if (rushed >= 3) result.push(`${rushed} of ${misses} misses were within ${RUSHED_SECONDS} seconds, which often means a guess.`);
+  const pad = answers.filter((a) => a.step === "prove");
+  if (pad.length >= 5) result.push(`On the number pad, with no choices: ${Math.round((pad.filter((a) => a.firstTime).length / pad.length) * 100)}% right first time.`);
   const tables = [...new Set(answers.map((a) => a.columns))]
     .map((table) => ({ table, own: answers.filter((a) => a.columns === table) }))
     .filter(({ own }) => own.length >= 5)
@@ -104,6 +109,8 @@ function tiles(answers: readonly Answer[]): string {
     ${tile("Questions", String(answers.length))}
     ${tile("Usual time", duration(typicalSeconds(answers)))}
     ${tile("Right first time", `${Math.round((right / answers.length) * 100)}%`)}
+    ${tile("Asked for help", String(answers.filter((a) => a.helped).length))}
+    ${tile("Quick guesses", String(answers.filter((a) => a.rushed).length))}
     ${tile("Time answering", total < 60 ? duration(total) : `${Math.round(total / 60)} min`)}
   </dl>`;
 }
@@ -131,18 +138,18 @@ function latestTable(answers: readonly Answer[]): string {
       .slice(-50)
       .reverse()
       .map(
-        (a) => `<tr><td>${when.format(a.at)}</td><th scope="row">${name(a)}</th><td>${STEP_NAMES[a.step]}</td><td>${duration(a.seconds)}</td><td>${a.firstTime ? "✓ Yes" : "No"}</td></tr>`,
+        (a) => `<tr><td>${when.format(a.at)}</td><th scope="row">${name(a)}</th><td>${STEP_NAMES[a.step]}</td><td>${duration(a.seconds)}</td><td>${a.firstTime ? "✓ Yes" : a.helped ? "Asked for help" : a.rushed ? "No, quick guess" : "No"}</td></tr>`,
       )
       .join("")}</tbody></table>`;
 }
 
 function tablesTable(practice: Practice, answers: readonly Answer[]): string {
   return `<table>
-    <thead><tr><th>Table</th><th colspan="2">Known</th><th>Usual time</th></tr></thead>
+    <thead><tr><th>Table</th><th colspan="2">Proven</th><th>Usual time</th></tr></thead>
     <tbody>${tableProgress(practice)
-      .map(({ table, known, met, total }) => {
+      .map(({ table, proven, met, total }) => {
         const own = answers.filter((a) => a.columns === table);
-        return `<tr><th scope="row">× ${table}</th><td class="bar-cell">${bar(known / total)}</td><td>${met === 0 ? "Not started" : `${known} of ${total}`}</td><td>${own.length ? duration(typicalSeconds(own)) : "–"}</td></tr>`;
+        return `<tr><th scope="row">× ${table}</th><td class="bar-cell">${bar(proven / total)}</td><td>${met === 0 ? "Not started" : `${proven} of ${total}`}</td><td>${own.length ? duration(typicalSeconds(own)) : "–"}</td></tr>`;
       })
       .join("")}</tbody></table>`;
 }

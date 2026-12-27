@@ -108,3 +108,12 @@ Missed facts come back more often.
 - Parents' page after 90 questions: 81% right first time, usually 5 seconds. That's in the 75 to 90% target, so the difficulty was left alone.
 - Finding: planting rows was a little boring. It's now a treasure hunt: she picks which row to plant, a friend she has found hops along it, flowers pop up, and one row hides a golden flower. Golden flowers are saved and counted on the garden map.
 - Rows can be planted in any order, so nothing may assume the planted rows are the first ones.
+
+### Knowing or guessing
+- The owner watched her play and saw a lot of guessing. Four choices give a guess one chance in four, and one lucky click used to mark a warm-up fact as known.
+- A fact is now `proven` only after a right first answer on the number pad (step `prove`), at least 8 questions after it was recalled from choices. New warm-up facts go straight to the pad once 3 are proven.
+- Each proven fact is a golden star. Five stars in a garden open the next. This replaces the "remember 5 sums" rule. Stars can be lost by a later miss, but `gardens` never goes down.
+- Show me: the rows appear, the flower still grows, and the fact goes back for practice (`helped`). It isn't a miss.
+- After a wrong answer nothing can be chosen for 2 seconds. A wrong first choice within 2.5 seconds is saved as `rushed` for the parents' page.
+- Older saves keep their open gardens but start with no stars. Facts recalled before are checked on every other turn.
+- Simulated over 100 questions: pure guessing proves less than 1 fact on average; knowing everything proves more than 30.

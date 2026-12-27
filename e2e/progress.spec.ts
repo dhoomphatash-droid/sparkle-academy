@@ -4,7 +4,7 @@ import { type Page, expect, test } from "@playwright/test";
 async function start(page: Page, change: object) {
   const save = JSON.parse(await readFile("tests/fixtures/save-v1-garden.json", "utf8"));
   const garden = save.games["magic-garden"];
-  garden.practice.facts = { "3x4": { level: 4, due: 0 } };
+  garden.practice.facts = { "3x4": { level: 3, due: 0 } };
   garden.current = { rows: 3, columns: 4, missed: false };
   Object.assign(garden, change);
   await page.clock.install();
