@@ -45,13 +45,18 @@ export function newPractice(): Practice {
   return { answered: 0, missesInARow: 0, last: null, facts: {} };
 }
 
-/** Chooses the next question. `tables` limits it, for a level about certain tables. */
+/**
+ * Chooses the next question. `tables` limits it, for a level about certain
+ * tables. `review` adds tables whose facts may return if already met, but
+ * never brings in new ones.
+ */
 export function nextQuestion(
   practice: Practice,
   random: Random = Math.random,
   tables: readonly number[] = TABLES,
+  review: readonly number[] = [],
 ): Question {
-  return questionFor(practice, chooseFact(practice, random, tables), random);
+  return questionFor(practice, chooseFact(practice, random, tables, review), random);
 }
 
 /** The question for one fact, such as the one that was open when the game closed. */
@@ -124,9 +129,16 @@ export function readPractice(raw: unknown): Practice | undefined {
   return { answered, missesInARow, last: typeof last === "string" && FACTS.has(last) ? last : null, facts };
 }
 
-function chooseFact(practice: Practice, random: Random, tables: readonly number[]): Fact {
-  const available = TABLES.filter((table) => tables.includes(table)).flatMap(factsIn);
-  if (available.length === 0) throw new Error("No times tables to practise");
+function chooseFact(
+  practice: Practice,
+  random: Random,
+  tables: readonly number[],
+  review: readonly number[],
+): Fact {
+  const available = TABLES.flatMap(factsIn).filter(
+    (fact) => tables.includes(fact.columns) || (review.includes(fact.columns) && practice.facts[keyOf(fact)]),
+  );
+  if (!available.some((fact) => tables.includes(fact.columns))) throw new Error("No times tables to practise");
   const askable = available.filter((fact) => keyOf(fact) !== practice.last);
 
   const met: { fact: Fact; level: number; due: number }[] = [];

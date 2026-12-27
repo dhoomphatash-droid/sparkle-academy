@@ -11,7 +11,7 @@ The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-aca
 - [x] **3. Home screen and saving:** game menu, player profile, automatic saving, save file (see below), game registry
 - [x] **4. Maths engine:** question selection, answer choices, adaptive practice, tests
 - [x] **5. Magic Garden, part 1:** one playable level
-- [ ] **6. Magic Garden, part 2:** all levels, rewards, fairies and unicorns, sound (split if large)
+- [x] **6. Magic Garden, part 2:** levels, celebrations, friends to collect, sound
 - [ ] **7. Release:** parent progress page, "how to add a game" guide, version 1.0
 
 To start a session, open a new Claude session on this repository and say: "Do session N from docs/PLAN.md".
@@ -71,3 +71,13 @@ Missed facts come back more often.
 - The question on screen is saved with whether it was missed, so closing the game can't skip it or hide a miss.
 - "Plant a row" and "Next" stay away from the answers, so quick extra clicks can't choose one. Keep it that way.
 - Still to learn from a real child: is ten questions the right length, is the wording clear, and is the pace right?
+
+### Session 6
+- First play test: ten questions in a row felt boring, and she'd like fireworks, flowers and thumbs-up animations. So every right answer now gets a celebration, and a hidden visitor breaks up the sums after questions 3 and 7.
+- `src/core/celebrate.ts` (five celebrations) and `src/core/sound.ts` (sounds made in code, no files) are shared, so later games should use them too.
+- Celebrations never block clicks, are removed when done, and become a still thumbs-up when reduced motion is on. Nothing may flash.
+- There are four gardens. Each opens when half of the one before is known. Later gardens also review facts already met earlier.
+- There are 16 friends, two per garden grown. Friend ids and garden order are used by save files, so only add at the end.
+- Older saves without levels carry on in the first garden.
+- To find out next: is it still boring? If so, try shorter gardens (`QUESTIONS_PER_GARDEN`) or more kinds of break. Read-aloud messages are an idea not yet built.
+- Sound levels were measured but not heard. Not tried by hand in real Safari or on Windows.

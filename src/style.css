@@ -336,10 +336,73 @@ dialog p { margin: 12px 0 24px; }
 .choice.right { background: #1f7a50; color: #fff; }
 .choice.right::after { content: " ✓"; }
 
-.finished { justify-content: center; text-align: center; color: #fff; background: #3f8f68; }
-.finished svg { width: min(900px, 90%); min-height: 0; flex: 0 1 auto; }
-.finished h2 { font-size: 48px; }
-.finished p { font-size: 32px; }
+.balloons .choice {
+  min-width: 112px;
+  min-height: 92px;
+  border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+}
+
+.balloons .choice:enabled:nth-child(2) { background: #7a4cc4; box-shadow: 0 8px 0 #523087; }
+.balloons .choice:enabled:nth-child(3) { background: #1f6fa3; box-shadow: 0 8px 0 #134a70; }
+
+.level-1 { background-image: linear-gradient(#fff0cf 70px, #7fb35a 70px); }
+.level-2 { background-image: linear-gradient(#e6dcff 70px, #57a596 70px); }
+.level-3 { background-image: linear-gradient(#ffdcea 70px, #5aa1c4 70px); }
+
+.sound { margin-left: auto; }
+
+/* Celebrations sit on top and let clicks through */
+.garden { position: relative; overflow: hidden; }
+.party { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.dusk { position: absolute; inset: 0; background: #241248; opacity: 0; }
+.finished .dusk { display: none; } /* Already evening there */
+.piece { position: absolute; opacity: 0; }
+.piece svg { display: block; width: 100%; }
+.thumb.still { position: absolute; inset: 0; margin: auto; width: 200px; height: 200px; }
+
+.map, .visit, .finished { justify-content: center; text-align: center; color: #fff; background: #35805c; }
+.finished { background: linear-gradient(#2f1c5c, #6d4a9c); }
+.garden h2 { font-size: min(44px, 6.5vh); }
+
+.levels { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.level { width: min(230px, 22vw); color: var(--ink); font-size: min(26px, 2.6vw); }
+.level:disabled { background: #d5ddd8; box-shadow: none; cursor: default; }
+.level:disabled:active { transform: none; }
+.tables { width: 100%; min-height: 2.2em; font-size: 18px; }
+.grown { width: 100%; font-size: 24px; color: var(--rose-deep); }
+
+.friends { display: grid; grid-template-columns: repeat(8, min(84px, 9vh)); gap: 8px; }
+.friend { aspect-ratio: 1; border-radius: 50%; background: #a5d8e6; }
+.friend svg { display: block; width: 100%; }
+.friend.unknown { display: grid; place-items: center; background: #2a6848; color: #a9d3bd; font-size: 30px; }
+.friend-count { font-size: 24px; }
+
+.hiding { padding: 0; border: 0; border-radius: 48px; background: none; cursor: pointer; }
+.hiding svg { display: block; width: min(560px, 80vw, 80vh); }
+.revealed { width: min(360px, 45vh); border-radius: 50%; background: #a5d8e6; }
+.revealed svg, .guests svg { display: block; width: 100%; }
+
+.finished p { font-size: 30px; }
+.finished .opened { padding: 8px 24px; border-radius: 20px; background: var(--cream); color: var(--rose-deep); }
+.guests { display: flex; gap: 12px; }
+.guests svg { width: min(150px, 18vh); }
+.bloom { width: min(900px, 90%); min-height: 0; flex: 0 1 auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hiding { animation: rustle 1.6s ease-in-out infinite; }
+  .revealed { animation: pop-up 0.6s cubic-bezier(.3, 1.6, .5, 1); }
+  .choice { animation: pop-up 0.3s ease-out; }
+}
+
+@keyframes rustle {
+  0%, 60%, 100% { transform: rotate(0); }
+  70%, 90% { transform: rotate(-2.5deg); }
+  80% { transform: rotate(2.5deg); }
+}
+
+@keyframes pop-up {
+  from { transform: scale(0); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .new-row { animation: grow 0.35s ease-out; }

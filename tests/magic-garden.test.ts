@@ -2,10 +2,14 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { readSave } from "../src/core/save";
 import { games } from "../src/games/registry";
+import { FRIENDS } from "../src/games/magic-garden/friends";
+import { LEVELS, earlierTables, isOpen } from "../src/games/magic-garden/levels";
+import { TABLES, factsIn } from "../src/core/maths/facts";
+import { newPractice, nextQuestion, recordAnswer } from "../src/core/maths/practice";
 import { newGarden, readGarden } from "../src/games/magic-garden/progress";
 
-test("a version 1 garden still loads exactly", () => {
-  const text = readFileSync(new URL("./fixtures/save-v1-garden.json", import.meta.url), "utf8");
+test.each(["save-v1-garden.json", "save-v1-garden-levels.json"])("%s still loads exactly", (file) => {
+  const text = readFileSync(new URL(`./fixtures/${file}`, import.meta.url), "utf8");
   const saved = JSON.parse(text);
   expect(readSave(text, games)).toMatchObject({
     ok: true,
@@ -26,4 +30,42 @@ test("a damaged question is replaced without losing the garden", () => {
   for (const current of ["x", { rows: 99, columns: 2 }, { rows: "2", columns: 2 }]) {
     expect(readGarden({ ...newGarden(), done: 4, current })).toMatchObject({ done: 4, current: null });
   }
+});
+
+test("a garden saved before levels existed carries on in the first one", () => {
+  const { level: _, friends: __, visitor: ___, ...old } = newGarden();
+  expect(readGarden({ ...old, done: 4 })).toMatchObject({ level: 0, done: 4, friends: [], visitor: false });
+  expect(readGarden(old)).toMatchObject({ level: null });
+});
+
+test("only real friends and gardens are read", () => {
+  const saved = { ...newGarden(), level: 99, friends: ["clover", "dragon", "clover", 5, "starlight"] };
+  expect(readGarden(saved)).toMatchObject({ level: null, friends: ["starlight", "clover"] });
+  expect(new Set(FRIENDS.map((friend) => friend.id)).size).toBe(FRIENDS.length);
+});
+
+test("the gardens cover every table once", () => {
+  expect(LEVELS.flatMap((level) => level.tables).sort()).toEqual([...TABLES].sort());
+});
+
+test("the second garden opens when half the first is known", () => {
+  let practice = newPractice();
+  const facts = [2, 5, 10].flatMap(factsIn);
+  facts.slice(0, 14).forEach((fact) => (practice = recordAnswer(practice, fact, true)));
+  expect(isOpen(practice, 1)).toBe(false);
+  practice = recordAnswer(practice, facts[14]!, true);
+  expect(isOpen(practice, 1)).toBe(true);
+  expect(isOpen(practice, 2)).toBe(false);
+});
+
+test("a later garden reviews facts already met, but brings in no new ones from earlier", () => {
+  let practice = newPractice();
+  for (const fact of factsIn(2)) practice = recordAnswer(practice, fact, true);
+  const asked = [];
+  for (let i = 0; i < 80; i++) {
+    const question = nextQuestion(practice, Math.random, LEVELS[1]!.tables, earlierTables(1));
+    asked.push(question.columns);
+    practice = recordAnswer(practice, question, true);
+  }
+  expect(new Set(asked)).toEqual(new Set([2, 3, 4]));
 });

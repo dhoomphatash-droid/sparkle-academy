@@ -1,10 +1,20 @@
 import type { Fact } from "../../core/maths/facts";
 import { type Practice, isFact, newPractice, readPractice } from "../../core/maths/practice";
+import { FRIENDS } from "./friends";
+import { LEVELS } from "./levels";
 
 export const QUESTIONS_PER_GARDEN = 10;
+/** A visitor hides in the garden after these questions, to break up the sums. */
+export const VISITS: readonly number[] = [3, 7];
 
 export interface GardenProgress {
   practice: Practice;
+  /** Which garden is being grown. Null while choosing one. */
+  level: number | null;
+  /** Ids of the friends met so far. */
+  friends: string[];
+  /** A visitor is waiting to be found. */
+  visitor: boolean;
   /** Questions finished in the garden being grown now. */
   done: number;
   /** Flowers in the garden being grown now, and in every garden so far. */
@@ -16,7 +26,7 @@ export interface GardenProgress {
 }
 
 export function newGarden(): GardenProgress {
-  return { practice: newPractice(), done: 0, flowers: 0, allFlowers: 0, gardensFinished: 0, current: null };
+  return { practice: newPractice(), level: null, friends: [], visitor: false, done: 0, flowers: 0, allFlowers: 0, gardensFinished: 0, current: null };
 }
 
 export function readGarden(raw: unknown): GardenProgress | undefined {
@@ -28,7 +38,24 @@ export function readGarden(raw: unknown): GardenProgress | undefined {
     return undefined;
   }
   if (done > QUESTIONS_PER_GARDEN) return undefined;
-  return { practice, done, flowers, allFlowers, gardensFinished, current: readCurrent(saved.current) };
+  const current = readCurrent(saved.current);
+  return {
+    practice,
+    level: readLevel(saved.level, done > 0 || current !== null),
+    friends: FRIENDS.map(({ id }) => id).filter((id) => Array.isArray(saved.friends) && saved.friends.includes(id)),
+    visitor: saved.visitor === true,
+    done,
+    flowers,
+    allFlowers,
+    gardensFinished,
+    current,
+  };
+}
+
+/** Saves from before there were levels have none, but may be partway through a garden. */
+function readLevel(raw: unknown, playing: boolean): number | null {
+  if (isCount(raw) && raw < LEVELS.length) return raw;
+  return playing ? 0 : null;
 }
 
 /** A damaged question is simply replaced by a new one. */
