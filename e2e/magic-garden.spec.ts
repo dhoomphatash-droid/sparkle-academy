@@ -301,7 +301,7 @@ for (const [width, height] of [[1366, 650], [800, 600]] as const) {
       });
       expect(sum).not.toBeNull();
       expect(change.x + change.width < text.x || change.y + change.height <= text.y).toBe(true);
-      expect(change.y).toBeGreaterThanOrEqual(speech!.y + speech!.height);
+      expect(change.y + change.height).toBeLessThanOrEqual(speech!.y);
       if (plot) expect(change.y + change.height).toBeLessThanOrEqual(plot.y);
     });
   }
@@ -396,5 +396,31 @@ for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) 
     await type(page, 90);
     await expect(page.locator(".plot")).toBeInViewport({ ratio: 0.99 });
     await fits();
+  });
+}
+
+for (const [width, height] of [[1366, 650], [800, 600]] as const) {
+  test(`news about an answer pops up just above the buttons at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openAt(page, 10, 10, 3);
+    const speech = page.locator(".speech");
+    const nearButtons = async () => {
+      await expect(speech).toBeInViewport({ ratio: 0.99 });
+      const [box, actions, plot] = await Promise.all([".speech", ".actions", ".plot"].map((s) => page.locator(s).boundingBox()));
+      const gap = actions!.y - (box!.y + box!.height);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(40);
+      expect(plot!.y + plot!.height).toBeLessThanOrEqual(box!.y);
+      expect(Math.abs(box!.x + box!.width / 2 - width / 2)).toBeLessThan(70);
+    };
+    await wrongChoice(page, 100).click();
+    await expect(speech).toHaveClass(/hint/);
+    await page.waitForTimeout(600); // The pop has finished
+    await nearButtons();
+    await choice(page, 100).click();
+    await expect(speech).toHaveClass(/good/);
+    await expect(speech).toHaveText("You kept trying! 10 rows of 10 makes 100.");
+    await page.waitForTimeout(600);
+    await nearButtons();
   });
 }

@@ -304,13 +304,15 @@ dialog p { margin: 12px 0 24px; }
   line-height: 1.1;
 }
 
-/* Level with the sum, far from the answers and Next. */
-.change { position: absolute; top: 112px; left: 24px; min-height: 48px; padding: 4px 18px; font-size: 20px; }
+/* At the top, far from the answers and Next. */
+.top { width: 100%; min-height: 60px; padding-top: 8px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.change, .help { min-height: 48px; padding: 4px 18px; font-size: 20px; }
+.change { grid-column: 1; justify-self: start; }
+.help { grid-column: 3; justify-self: end; }
 
-.help { position: absolute; top: 112px; right: 24px; min-height: 48px; padding: 4px 18px; font-size: 20px; }
-
-.guide { width: 100%; display: flex; align-items: center; gap: 12px; }
-.guide > svg { flex: none; width: 100px; overflow: visible; }
+/* Right above the buttons, where she is already looking. In front of celebrations. */
+.guide { position: relative; z-index: 3; max-width: 100%; min-height: 84px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.guide > svg { flex: none; width: 84px; overflow: visible; }
 
 .speech {
   padding: 12px 24px;
@@ -319,7 +321,27 @@ dialog p { margin: 12px 0 24px; }
   font-size: 26px;
 }
 
-.buds { flex: none; display: flex; margin-left: auto; padding: 6px 12px; border-radius: 20px; background: #a5d8e6; }
+.speech.good, .speech.hint { font-size: 28px; }
+.speech.good { background: #ffd36b; box-shadow: 0 0 0 5px #fff; }
+.speech.hint { background: #fff; box-shadow: 0 0 0 5px #b79be8; }
+.speech strong { font-size: 36px; font-weight: 800; }
+
+@media (max-width: 1000px) {
+  .speech.good, .speech.hint { font-size: 24px; }
+  .speech strong { font-size: 30px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .speech.good, .speech.hint { animation: pop-up 0.5s ease-out; }
+}
+
+@keyframes pop-up {
+  from { transform: scale(0.6); }
+  60% { transform: scale(1.08); }
+  to { transform: scale(1); }
+}
+
+.buds { grid-column: 2; display: flex; padding: 6px 12px; border-radius: 20px; background: #a5d8e6; }
 .buds svg { width: min(30px, 2.4vw); }
 
 .sum { font-size: min(64px, 9vh); font-weight: 800; color: #fff; -webkit-text-stroke: 0.14em #1f5c41; paint-order: stroke fill; }
@@ -354,6 +376,17 @@ dialog p { margin: 12px 0 24px; }
 .balloons .choice:enabled:nth-child(2) { background: #7a4cc4; box-shadow: 0 8px 0 #523087; }
 .balloons .choice:enabled:nth-child(3) { background: #1f6fa3; box-shadow: 0 8px 0 #134a70; }
 .balloons .choice:enabled:nth-child(4) { background: #a04c14; box-shadow: 0 8px 0 #6e330c; }
+
+/* Short windows: less space around things, so the flowers stay big enough to count. */
+@media (max-height: 720px) {
+  .garden { gap: 6px; }
+  .top { min-height: 52px; padding-top: 4px; }
+  .guide { min-height: 64px; }
+  .guide > svg { width: 64px; }
+  .speech { padding: 6px 22px; }
+  .actions { min-height: 80px; }
+  .choice, .balloons .choice, .onward .big-button { min-height: 76px; }
+}
 
 .level-1 { background-image: linear-gradient(#fff0cf 70px, #7fb35a 70px); }
 .level-2 { background-image: linear-gradient(#e6dcff 70px, #57a596 70px); }

@@ -121,3 +121,8 @@ Missed facts come back more often.
 ### Sound controls
 - A speaker symbol turns sound on and off, beside a volume slider. Both are remembered in this browser, not in the save file, because loudness belongs to the computer.
 - The middle of the slider is the volume sounds always had. Full volume is three times that signal; the loudest overlap peaks at 0.57, so nothing distorts.
+
+### Messages where she looks
+- Finding: she didn't notice "You did it! 7 rows of 2 makes 14" in the top left corner. Her eyes stay on the sum and the buttons.
+- The fairy and every message now sit directly above the buttons. News about an answer is larger, coloured (gold for right, white with a purple edge for a hint) and pops up. Flowers grown, Change garden and Show me are along the top.
+- Rule for new games: put anything she must read next to what she clicks.
