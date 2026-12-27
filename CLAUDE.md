@@ -30,6 +30,7 @@ Read `docs/PLAN.md` first: it holds the session plan and current status.
 - Games never import from each other. Shared code goes in `src/core/`.
 - `src/app.ts` moves between screens. Screens are functions that draw into the root element.
 - A game implements the `Game` interface in `src/core/game.ts` and is listed in `src/games/registry.ts`. Adding a game means one new folder and one new line.
+- `src/core/maths/` picks questions, answer choices and what to practise next. It has no screen code or clocks, and takes its randomness as an argument so tests can repeat it. Games use it rather than making their own questions.
 - Games save only through `context.save()`, which keeps each game's progress separate. The app draws the way back to the castle.
 - `src/games/test-games/` holds two tiny games that exist only in the `e2e` build. They prove the menu and saving, and must never reach the published build.
 - New games ship by merging to `main`. Never load game code from anywhere else.

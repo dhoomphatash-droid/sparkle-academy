@@ -9,7 +9,7 @@ The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-aca
 - [x] **1. Foundation:** plan, project rules, title screen, tests, automatic checks
 - [x] **2. Browser version:** automatic publishing, offline play, tests in the Chrome, Safari and Firefox engines
 - [x] **3. Home screen and saving:** game menu, player profile, automatic saving, save file (see below), game registry
-- [ ] **4. Maths engine:** question selection, answer choices, adaptive practice, tests
+- [x] **4. Maths engine:** question selection, answer choices, adaptive practice, tests
 - [ ] **5. Magic Garden, part 1:** one playable level
 - [ ] **6. Magic Garden, part 2:** all levels, rewards, fairies and unicorns, sound (split if large)
 - [ ] **7. Release:** parent progress page, "how to add a game" guide, version 1.0
@@ -56,3 +56,11 @@ Missed facts come back more often.
 - The home screen shows a reminder a week after the last saved file. A stored save that can't be read is copied to `sparkle-academy-rescued-save` in the browser's storage before anything replaces it.
 - If two tabs are open, a save in one restarts the other, so old progress can't overwrite new.
 - Not tested by hand: saving and loading a file in real Safari and on Windows.
+- Merged and published. The owner's hands-on check was still to come when session 4 began.
+
+### Session 4
+- The maths engine is in `src/core/maths/`. Nothing on screen uses it yet; session 5 connects it to Magic Garden.
+- How a game uses it: keep a `Practice` in the game's progress (`newPractice`, and `readPractice` inside `readProgress`). Call `nextQuestion`, show it according to its `step`, then `recordAnswer` with whether the **first** try was right, and save.
+- 2, 5 and 10 start as quick recall. A miss sends the fact back to the picture. Other tables always start with the picture.
+- Missed facts return after 3 questions; known ones after 25, then 60, then 120. After two misses running, the next question is an easy one.
+- In a simulation of 200 children who mostly know 2, 5 and 10, about 88% of the first 300 answers were right, and the 3 times table began around question 59. Real play may need the numbers at the top of `practice.ts` adjusted.
