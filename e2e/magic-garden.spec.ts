@@ -2,11 +2,12 @@ import { readFile } from "node:fs/promises";
 import { type Page, expect, test } from "@playwright/test";
 
 /** Opens the published game from a save, with one question on screen. */
-async function openAt(page: Page, rows: number, columns: number, level?: number) {
+async function openAt(page: Page, rows: number, columns: number, level?: number, change = {}) {
   const save = JSON.parse(await readFile("tests/fixtures/save-v1-garden.json", "utf8"));
   const garden = save.games["magic-garden"];
   garden.practice.facts = level ? { [`${rows}x${columns}`]: { level, due: 0 } } : {};
   garden.current = { rows, columns, missed: false };
+  Object.assign(garden, change);
   await page.addInitScript((text) => {
     if (!localStorage.getItem("sparkle-academy-save")) localStorage.setItem("sparkle-academy-save", text);
   }, JSON.stringify(save));
@@ -81,19 +82,29 @@ test("a new player grows a whole garden, then starts another", async ({ page }) 
   await page.getByRole("button", { name: "Play" }).click();
   await page.getByRole("button", { name: "Let’s go!" }).click();
   await page.getByRole("button", { name: "Magic Garden" }).click();
+  await expect(page.getByRole("button", { name: /^Butterfly Meadow/ })).toBeDisabled();
+  await page.getByRole("button", { name: "Rose Garden × 2" }).click();
 
+  const shows = new Set<string>();
   let flowers = 0;
   for (let i = 0; i < 10; i++) {
     await expect(page.getByRole("img", { name: `${i} of 10 done` })).toBeVisible();
     const [rows, columns] = (await page.locator(".sum").textContent())!.match(/\d+/g)!.map(Number) as [number, number];
     flowers += rows * columns;
     await choice(page, rows * columns).click();
+    shows.add((await page.locator(".party").getAttribute("data-kind"))!);
     await page.getByRole("button", { name: "Next" }).click();
+    if (i === 2 || i === 6) {
+      await page.getByRole("button", { name: "Look in the flowers" }).click();
+      await expect(page.getByRole("status")).toHaveText(i === 2 ? "You found Starlight the unicorn!" : "You found Clover the bunny!");
+      await page.getByRole("button", { name: "Keep growing" }).click();
+    }
   }
+  expect(shows.size).toBeGreaterThanOrEqual(4);
   await expect(page.getByRole("heading", { name: "Your garden is in bloom!" })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText(`You grew ${flowers} flowers.`);
   await page.getByRole("button", { name: "Grow another garden" }).click();
-  await expect(page.getByRole("img", { name: "0 of 10 done" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "2 of 16 friends met" })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -109,5 +120,78 @@ for (const [width, height] of [[1920, 1080], [1366, 650], [1024, 768], [800, 600
     expect(flower!.height).toBeGreaterThan(18);
     await choice(page, 100).click();
     await expect(page.getByRole("button", { name: "Next" })).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("a hidden visitor waits, even if the game closes first", async ({ page }) => {
+  await openAt(page, 3, 4, 4, { done: 6, friends: ["starlight"] });
+  await choice(page, 12).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Play" }).click();
+  await page.getByRole("button", { name: "Look in the flowers" }).click();
+  await expect(page.getByRole("status")).toHaveText("You found Clover the bunny!");
+  await page.reload();
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect(page.getByRole("img", { name: "7 of 10 done" })).toBeVisible();
+});
+
+test("three right in a row earns big fireworks, and celebrations never block play", async ({ page }) => {
+  await openAt(page, 3, 4, 4, { done: 3 });
+  for (let i = 0; i < 3; i++) {
+    const [rows, columns] = (await page.locator(".sum").textContent())!.match(/\d+/g)!.map(Number) as [number, number];
+    await choice(page, rows * columns).click();
+    if (i === 2) {
+      await expect(page.getByRole("status")).toContainText("Wow, 3 in a row!");
+      await expect(page.locator(".party")).toHaveAttribute("data-kind", "fireworks");
+    }
+    // Clicked straight away, while the celebration is still playing.
+    await page.getByRole("button", { name: "Next" }).click();
+  }
+  await expect(page.locator(".party")).toHaveCount(0);
+});
+
+test("with reduced motion, celebrations stay still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openAt(page, 3, 4, 4);
+  await choice(page, 12).click();
+  await expect(page.locator(".thumb.still")).toBeVisible();
+  await expect(page.locator(".piece")).toHaveCount(0);
+  await expect(page.locator(".party")).toHaveCount(0);
+});
+
+test("sound can be turned off, and stays off", async ({ page }) => {
+  await openAt(page, 3, 4, 4);
+  await page.getByRole("button", { name: "Sound is on" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect(page.getByRole("button", { name: "Sound is off" })).toBeVisible();
+});
+
+for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) {
+  test(`choosing, visiting and finishing fit a ${width}x${height} window`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const fits = (selector: string) => expect(page.locator(selector).last()).toBeInViewport({ ratio: 0.99 });
+    const friends = ["starlight", "clover", "ruby", "dewdrop"];
+    await openAt(page, 3, 4, 4, { done: 6, friends });
+    await choice(page, 12).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await fits("h2");
+    await page.locator(".hiding").click();
+    await fits(".revealed");
+    await fits(".onward button");
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem("sparkle-academy-save")!);
+      Object.assign(save.games["magic-garden"], { done: 10, current: null });
+      localStorage.setItem("sparkle-academy-save", JSON.stringify(save));
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "Play" }).click();
+    await fits(".guests");
+    await fits(".finished h2");
+    await fits(".finished .big-button");
+    await page.getByRole("button", { name: "Grow another garden" }).click();
+    await fits(".map h2");
+    await fits(".level");
+    await fits(".friend-count");
   });
 }

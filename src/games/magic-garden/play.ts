@@ -1,19 +1,42 @@
 import { fairy, flower } from "../../core/art";
+import { CELEBRATIONS, type Celebration, celebrate } from "../../core/celebrate";
 import type { GameContext } from "../../core/game";
+import { shuffle } from "../../core/maths/facts";
 import { type Question, nextQuestion, questionFor, recordAnswer } from "../../core/maths/practice";
-import { type GardenProgress, QUESTIONS_PER_GARDEN } from "./progress";
+import { playSound } from "../../core/sound";
+import { FRIENDS, type Friend, portrait } from "./friends";
+import { LEVELS, earlierTables, isOpen, known } from "./levels";
 import { type PlotOptions, plot } from "./plot";
+import { type GardenProgress, QUESTIONS_PER_GARDEN, VISITS } from "./progress";
 
 const COLOURS = ["#ff8fa8", "#fff3f6", "#b48cf0", "#ffb35c", "#8fd8ff"];
 const PRAISE = ["Yes!", "Lovely!", "You did it!", "Beautiful!", "Hooray!"];
+/** Right answers in a row that earn an extra big celebration. */
+const STREAK = 3;
 
 /** Plays gardens of ten questions, one after another. Returns a function that stops the game. */
 export function playGarden(host: HTMLElement, { progress, save }: GameContext<GardenProgress>): () => void {
+  let streak = 0;
+  let shows: Celebration[] = [];
+  let openAtStart = openCount();
+
+  /** Every celebration has a turn before any repeats. */
+  function nextShow(): Celebration {
+    if (shows.length === 0) shows = shuffle(CELEBRATIONS, Math.random);
+    return shows.pop()!;
+  }
+
+  function openCount(): number {
+    return LEVELS.filter((_, i) => isOpen(progress.practice, i)).length;
+  }
+
   function next(): void {
+    if (progress.level === null) return chooseGarden();
+    if (progress.visitor) return hideVisitor();
     if (progress.done >= QUESTIONS_PER_GARDEN) return finish();
     const question = progress.current
       ? questionFor(progress.practice, progress.current)
-      : nextQuestion(progress.practice);
+      : nextQuestion(progress.practice, Math.random, LEVELS[progress.level]!.tables, earlierTables(progress.level));
     progress.current ??= { rows: question.rows, columns: question.columns, missed: false };
     save(progress);
     ask(question);
@@ -25,7 +48,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     const rowsOf = `${rows} ${rows === 1 ? "row" : "rows"} of ${columns}`;
 
     host.innerHTML = `
-      <div class="garden${step === "remember" ? " recall" : ""}">
+      <div class="garden level-${progress.level}${step === "remember" ? " recall" : ""}">
         <div class="guide">
           <svg viewBox="-62 -62 124 124" aria-hidden="true">${fairy(0, 0, "#c2477f")}</svg>
           <p class="speech" role="status"></p>
@@ -33,7 +56,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
         </div>
         <p class="sum">${rows} × ${columns} = <span class="answer">?</span></p>
         <div class="field"></div>
-        <div class="actions"><div class="choices"></div><div class="onward"></div></div>
+        <div class="actions"><div class="choices${progress.done % 2 ? " balloons" : ""}"></div><div class="onward"></div></div>
       </div>`;
     const find = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
     const field = find(".field");
@@ -65,6 +88,8 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
 
     const wrong = (button: HTMLButtonElement) => {
       misses += 1;
+      streak = 0;
+      playSound("wrong");
       button.disabled = true;
       progress.current = { rows, columns, missed: true };
       save(progress);
@@ -79,11 +104,20 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       button.classList.add("right");
       find(".answer").textContent = String(answer);
       draw(rows, "all");
-      say(`${PRAISE[progress.done % PRAISE.length]} ${rowsOf} makes ${answer}.`);
+      const firstTime = !progress.current?.missed;
+      streak = firstTime ? streak + 1 : 0;
+      const onAStreak = streak > 0 && streak % STREAK === 0;
+      const praise = onAStreak ? `Wow, ${streak} in a row!` : firstTime ? PRAISE[progress.done % PRAISE.length] : "You kept trying!";
+      say(`${praise} ${rowsOf} makes ${answer}.`);
+      const show = onAStreak ? "fireworks" : firstTime ? nextShow() : "thumbs-up";
+      celebrate(find(".garden"), show, onAStreak ? "big" : "small");
+      playSound(onAStreak ? "streak" : "right");
+      if (show === "fireworks") playSound("firework");
 
-      progress.practice = recordAnswer(progress.practice, question, !progress.current?.missed);
+      progress.practice = recordAnswer(progress.practice, question, firstTime);
       progress.current = null;
       progress.done += 1;
+      progress.visitor = VISITS.includes(progress.done);
       progress.flowers += answer;
       progress.allFlowers += answer;
       if (progress.done === QUESTIONS_PER_GARDEN) progress.gardensFinished += 1;
@@ -97,6 +131,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       const plantRow = () => {
         if (planted === rows) return;
         planted += 1;
+        playSound("plant");
         draw(planted, "none");
         if (planted < rows) return;
         find(".onward").replaceChildren();
@@ -127,25 +162,115 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     ).join("");
   }
 
+  function chooseGarden(): void {
+    const { practice, friends } = progress;
+    host.innerHTML = `
+      <div class="garden map">
+        <h2>Which garden shall we grow?</h2>
+        <div class="levels">
+          ${LEVELS.map((level, i) => {
+            const open = isOpen(practice, i);
+            const grown = Math.floor(known(practice, i) * 5);
+            return `
+            <button class="game-card level" type="button" data-level="${i}" ${open ? "" : "disabled"}>
+              <svg viewBox="0 0 200 110" aria-hidden="true">
+                <rect width="200" height="110" fill="#a5d8e6"/><path d="M0 60 Q100 30 200 60 V110 H0 Z" fill="#5fb585"/>
+                ${[45, 100, 155].map((x) => flower(x, 56, open ? level.flower : "#c3ccc6")).join("")}
+              </svg>
+              <span class="game-title">${level.name}</span>
+              <span class="tables">${
+                open ? `× ${level.tables.join(", × ")}` : `Grow ${LEVELS[i - 1]!.name} to open`
+              }</span>
+              <span class="grown" role="img" aria-label="${grown} of 5 flowers grown">${"★".repeat(grown)}${"☆".repeat(5 - grown)}</span>
+            </button>`;
+          }).join("")}
+        </div>
+        <div class="friends" role="img" aria-label="${friends.length} of ${FRIENDS.length} friends met">
+          ${FRIENDS.map((friend) =>
+            friends.includes(friend.id) ? `<div class="friend">${portrait(friend)}</div>` : `<div class="friend unknown">?</div>`,
+          ).join("")}
+        </div>
+        <p class="friend-count">${
+          friends.length === 0 ? "Friends are hiding in the gardens. Can you find them?" : `Friends found: ${friends.length} of ${FRIENDS.length}`
+        }</p>
+      </div>`;
+    for (const card of host.querySelectorAll<HTMLElement>(".level")) {
+      card.addEventListener("click", () => {
+        progress.level = Number(card.dataset.level);
+        progress.done = 0;
+        progress.flowers = 0;
+        streak = 0;
+        openAtStart = openCount();
+        playSound("plant");
+        next();
+      });
+    }
+  }
+
+  /** A short break from sums: someone is hiding, and one click finds them. */
+  function hideVisitor(): void {
+    host.innerHTML = `
+      <div class="garden visit level-${progress.level}">
+        <h2 role="status">Someone is hiding! Click the flowers!</h2>
+        <button class="hiding" type="button" aria-label="Look in the flowers">
+          <svg viewBox="0 0 400 240" aria-hidden="true">
+            <ellipse cx="200" cy="170" rx="180" ry="66" fill="#256547"/><circle cx="110" cy="130" r="66" fill="#6cc08d"/>
+            <circle cx="290" cy="130" r="66" fill="#6cc08d"/><circle cx="200" cy="106" r="82" fill="#7ccf9b"/>
+            ${[[90, 100], [150, 60], [215, 50], [275, 88], [320, 132], [120, 160], [200, 130], [262, 168]]
+              .map(([x, y], i) => flower(x!, y!, COLOURS[i % COLOURS.length]!))
+              .join("")}
+          </svg>
+        </button>
+        <div class="actions"><div class="onward"></div></div>
+      </div>`;
+    host.querySelector(".hiding")!.addEventListener("click", () => {
+      const unmet = FRIENDS.filter(({ id }) => !progress.friends.includes(id));
+      const found: Friend = unmet[0] ?? FRIENDS[Math.floor(Math.random() * FRIENDS.length)]!;
+      if (unmet[0]) progress.friends.push(found.id);
+      progress.visitor = false;
+      save(progress);
+
+      const garden = host.querySelector<HTMLElement>(".garden")!;
+      garden.querySelector("h2")!.textContent = unmet[0]
+        ? `You found ${found.name} the ${found.kind}!`
+        : `${found.name} the ${found.kind} came back to play!`;
+      const revealed = document.createElement("div");
+      revealed.className = "revealed";
+      revealed.innerHTML = portrait(found);
+      garden.querySelector(".hiding")!.replaceWith(revealed);
+      garden.querySelector(".onward")!.innerHTML = `<button class="big-button" type="button">Keep growing</button>`;
+      garden.querySelector(".onward button")!.addEventListener("click", next);
+      celebrate(garden, "petals", "big");
+      playSound("visitor");
+    });
+  }
+
   function finish(): void {
+    const opened = openCount() > openAtStart ? LEVELS[openCount() - 1] : undefined;
+    const guests = FRIENDS.filter(({ id }) => progress.friends.includes(id)).slice(-4);
     host.innerHTML = `
       <div class="garden finished">
-        <svg viewBox="0 0 900 330" aria-hidden="true">
-          ${fairy(120, 110, "#ff8fa8")}${fairy(780, 110, "#a77be0")}
-          ${Array.from({ length: 20 }, (_, i) =>
-            flower(165 + (i % 10) * 63, 210 + Math.floor(i / 10) * 62, COLOURS[i % COLOURS.length]!),
-          ).join("")}
-          <g transform="translate(450 90) scale(1.9)">${flower(0, 0, "#ff8fa8")}</g>
-        </svg>
         <h2>Your garden is in bloom!</h2>
         <p role="status">You grew ${progress.flowers} flowers.</p>
+        ${opened ? `<p class="opened">New garden open: ${opened.name}!</p>` : ""}
+        <div class="guests">${guests.map(portrait).join("")}</div>
+        <svg class="bloom" viewBox="0 0 900 134" aria-hidden="true">
+          ${Array.from({ length: 28 }, (_, i) =>
+            flower(39 + (i % 14) * 63, 28 + Math.floor(i / 14) * 62, COLOURS[i % COLOURS.length]!),
+          ).join("")}
+        </svg>
         <button class="big-button" type="button">Grow another garden</button>
       </div>`;
     host.querySelector("button")!.addEventListener("click", () => {
+      progress.level = null;
       progress.done = 0;
       progress.flowers = 0;
+      save(progress);
       next();
     });
+    celebrate(host.querySelector<HTMLElement>(".garden")!, "fireworks", "big");
+    playSound("finish");
+    playSound("firework");
   }
 
   next();
