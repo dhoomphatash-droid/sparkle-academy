@@ -4,7 +4,7 @@ import { readSave } from "../src/core/save";
 import { games } from "../src/games/registry";
 import { FRIENDS } from "../src/games/magic-garden/friends";
 import { LEVELS, earlierTables, isOpen } from "../src/games/magic-garden/levels";
-import { TABLES, factsIn } from "../src/core/maths/facts";
+import { type Fact, TABLES, factsIn } from "../src/core/maths/facts";
 import { newPractice, nextQuestion, recordAnswer } from "../src/core/maths/practice";
 import { newGarden, readGarden } from "../src/games/magic-garden/progress";
 
@@ -48,14 +48,31 @@ test("the gardens cover every table once", () => {
   expect(LEVELS.flatMap((level) => level.tables).sort()).toEqual([...TABLES].sort());
 });
 
-test("the second garden opens when half the first is known", () => {
+test("the first two gardens are always open, and later ones open when a quarter of the last is known", () => {
   let practice = newPractice();
-  const facts = [2, 5, 10].flatMap(factsIn);
-  facts.slice(0, 14).forEach((fact) => (practice = recordAnswer(practice, fact, true)));
-  expect(isOpen(practice, 1)).toBe(false);
-  practice = recordAnswer(practice, facts[14]!, true);
-  expect(isOpen(practice, 1)).toBe(true);
+  expect(LEVELS.map((_, i) => isOpen(practice, i))).toEqual([true, true, false, false]);
+  const learn = (fact: Fact) => {
+    for (let i = 0; i < 3; i++) practice = recordAnswer(practice, fact, true);
+  };
+  const threes = factsIn(3);
+  threes.slice(0, 4).forEach(learn);
   expect(isOpen(practice, 2)).toBe(false);
+  learn(threes[4]!);
+  expect(isOpen(practice, 2)).toBe(true);
+  expect(isOpen(practice, 3)).toBe(false);
+});
+
+test("many missed easy facts don't crowd out a later garden", () => {
+  let practice = newPractice();
+  for (const fact of [2, 5, 10].flatMap(factsIn)) practice = recordAnswer(practice, fact, false);
+  practice = { ...practice, missesInARow: 0 };
+  let own = 0;
+  for (let i = 0; i < 40; i++) {
+    const question = nextQuestion(practice, Math.random, LEVELS[1]!.tables, earlierTables(1));
+    if (LEVELS[1]!.tables.includes(question.columns)) own += 1;
+    practice = recordAnswer(practice, question, true);
+  }
+  expect(own).toBeGreaterThanOrEqual(28);
 });
 
 test("a later garden reviews facts already met, but brings in no new ones from earlier", () => {

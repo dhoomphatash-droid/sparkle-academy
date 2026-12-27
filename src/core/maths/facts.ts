@@ -14,6 +14,17 @@ export const WARM_UP_TABLES: readonly number[] = [2, 5, 10];
 /** Every table, in teaching order. */
 export const TABLES: readonly number[] = [...WARM_UP_TABLES, 3, 4, 6, 7, 8, 9];
 
+/** Rows in the order they are introduced. Warm-up tables skip the baby steps; new tables build up. */
+const WARM_UP_ROWS = [6, 7, 4, 8, 3, 9, 5, 10, 2, 1];
+const NEW_TABLE_ROWS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 1];
+/** Every fact in teaching order. Warm-up tables are mixed together; the rest come one at a time. */
+export const FACTS_IN_ORDER: readonly Fact[] = [
+  ...WARM_UP_ROWS.flatMap((rows) => WARM_UP_TABLES.map((columns) => ({ rows, columns }))),
+  ...TABLES.filter((table) => !WARM_UP_TABLES.includes(table)).flatMap((columns) =>
+    NEW_TABLE_ROWS.map((rows) => ({ rows, columns })),
+  ),
+];
+
 export function answerTo({ rows, columns }: Fact): number {
   return rows * columns;
 }

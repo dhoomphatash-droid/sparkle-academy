@@ -344,6 +344,7 @@ dialog p { margin: 12px 0 24px; }
 
 .balloons .choice:enabled:nth-child(2) { background: #7a4cc4; box-shadow: 0 8px 0 #523087; }
 .balloons .choice:enabled:nth-child(3) { background: #1f6fa3; box-shadow: 0 8px 0 #134a70; }
+.balloons .choice:enabled:nth-child(4) { background: #a04c14; box-shadow: 0 8px 0 #6e330c; }
 
 .level-1 { background-image: linear-gradient(#fff0cf 70px, #7fb35a 70px); }
 .level-2 { background-image: linear-gradient(#e6dcff 70px, #57a596 70px); }

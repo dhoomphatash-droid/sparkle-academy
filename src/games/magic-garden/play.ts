@@ -46,18 +46,19 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
   }
 
   function ask(question: Question): void {
-    const { rows, columns, answer, step } = question;
+    const { rows, columns, answer, total, step } = question;
+    const missing = step === "missing";
     const colour = COLOURS[progress.done % COLOURS.length]!;
     const rowsOf = `${rows} ${rows === 1 ? "row" : "rows"} of ${columns}`;
 
     host.innerHTML = `
-      <div class="garden level-${progress.level}${step === "remember" ? " recall" : ""}">
+      <div class="garden level-${progress.level}${step === "remember" || missing ? " recall" : ""}">
         <div class="guide">
           <svg viewBox="-62 -62 124 124" aria-hidden="true">${fairy(0, 0, "#c2477f")}</svg>
           <p class="speech" role="status"></p>
           <div class="buds" role="img" aria-label="${progress.done} of ${QUESTIONS_PER_GARDEN} done">${buds()}</div>
         </div>
-        <p class="sum">${rows} × ${columns} = <span class="answer">?</span></p>
+        <p class="sum">${missing ? `<span class="answer">?</span> × ${columns} = ${total}` : `${rows} × ${columns} = <span class="answer">?</span>`}</p>
         <div class="field"></div>
         <div class="actions"><div class="choices${progress.done % 2 ? " balloons" : ""}"></div><div class="onward"></div></div>
       </div>`;
@@ -100,9 +101,10 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       progress.current = { rows, columns, missed: true, seconds: secondsSoFar() };
       save(progress);
       // Each miss shows a little more. The picture always comes before another try.
-      const showAll = misses > 1 || step === "count";
+      const showAll = misses > 1 || step === "count" || missing;
       draw(rows, showAll ? "all" : "all-but-last");
-      say(showAll ? "Look at the last row. That’s how many altogether!" : "Not quite. Let’s count the rows together!");
+      if (missing) say(`Not quite. Count the rows of ${columns}!`);
+      else say(showAll ? "Look at the last row. That’s how many altogether!" : "Not quite. Let’s count the rows together!");
     };
 
     const right = (button: HTMLButtonElement) => {
@@ -114,7 +116,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       streak = firstTime ? streak + 1 : 0;
       const onAStreak = streak > 0 && streak % STREAK === 0;
       const praise = onAStreak ? `Wow, ${streak} in a row!` : firstTime ? PRAISE[progress.done % PRAISE.length] : "You kept trying!";
-      say(`${praise} ${rowsOf} makes ${answer}.`);
+      say(`${praise} ${rowsOf} makes ${total}.`);
       const show = onAStreak ? "fireworks" : firstTime ? nextShow() : "thumbs-up";
       celebrate(find(".garden"), show, onAStreak ? "big" : "small");
       playSound(onAStreak ? "streak" : "right");
@@ -132,8 +134,8 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       progress.current = null;
       progress.done += 1;
       progress.visitor = VISITS.includes(progress.done);
-      progress.flowers += answer;
-      progress.allFlowers += answer;
+      progress.flowers += total;
+      progress.allFlowers += total;
       if (progress.done === QUESTIONS_PER_GARDEN) progress.gardensFinished += 1;
       save(progress);
       find(".buds").innerHTML = buds();
@@ -163,7 +165,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       say(`${rowsOf}. Count along! How many altogether?`);
       offerChoices();
     } else {
-      say(`${rowsOf}. Do you remember?`);
+      say(missing ? `How many rows of ${columns} make ${total}?` : `${rowsOf}. Do you remember?`);
       offerChoices();
     }
   }
