@@ -56,22 +56,37 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
 
     host.innerHTML = `
       <div class="garden level-${progress.level}${recall ? " recall" : ""}">
+        <div class="top">
+          <button class="quiet-button change" type="button">Change garden</button>
+          <div class="buds" role="img" aria-label="${progress.done} of ${QUESTIONS_PER_GARDEN} done">${buds()}</div>
+          ${recall ? `<button class="quiet-button help" type="button">Show me</button>` : ""}
+        </div>
+        <p class="sum">${missing ? `<span class="answer">?</span> × ${columns} = ${total}` : `${rows} × ${columns} = <span class="answer">?</span>`}</p>
+        <div class="field"></div>
         <div class="guide">
           <svg viewBox="-62 -62 124 124" aria-hidden="true">${fairy(0, 0, "#c2477f")}</svg>
           <p class="speech" role="status"></p>
-          <div class="buds" role="img" aria-label="${progress.done} of ${QUESTIONS_PER_GARDEN} done">${buds()}</div>
         </div>
-        <button class="quiet-button change" type="button">Change garden</button>
-        ${recall ? `<button class="quiet-button help" type="button">Show me</button>` : ""}
-        <p class="sum">${missing ? `<span class="answer">?</span> × ${columns} = ${total}` : `${rows} × ${columns} = <span class="answer">?</span>`}</p>
-        <div class="field"></div>
         <div class="actions"><div class="choices${progress.done % 2 ? " balloons" : ""}"></div><div class="onward"></div></div>
       </div>`;
     const find = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
     const field = find(".field");
     const choices = find(".choices");
     find(".change").addEventListener("click", changeGarden);
-    const say = (text: string) => (find(".speech").textContent = text);
+    const speech = find(".speech");
+    const say = (text: string) => {
+      speech.className = "speech";
+      speech.textContent = text;
+    };
+    /** News about her answer pops up large, right above the buttons she is looking at. */
+    const announce = (kind: "good" | "hint", headline: string, detail: string) => {
+      const strong = document.createElement("strong");
+      strong.textContent = headline;
+      speech.className = "speech";
+      speech.replaceChildren(strong, ` ${detail}`);
+      void speech.offsetWidth; // Restarts the pop when there are two in a row.
+      speech.classList.add(kind);
+    };
     const everyRow = new Set(Array.from({ length: rows }, (_, i) => i));
     let golden: Spot | null = null;
     const draw = (planted: ReadonlySet<number>, totals: PlotOptions["totals"]) => {
@@ -135,8 +150,9 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       // Each miss shows a little more. The picture always comes before another try.
       const showAll = misses > 1 || step === "count" || missing;
       draw(everyRow, showAll ? "all" : "all-but-last");
-      if (missing) say(`Not quite. Count the rows of ${columns}!`);
-      else say(showAll ? "Look at the last row. That’s how many altogether!" : "Not quite. Let’s count the rows together!");
+      if (missing) announce("hint", "Not quite.", `Count the rows of ${columns}!`);
+      else if (showAll) announce("hint", "Look at the last row.", "That’s how many altogether!");
+      else announce("hint", "Not quite.", "Let’s count the rows together!");
       lookFirst();
     };
 
@@ -148,7 +164,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       progress.current = { ...progress.current!, seconds: secondsSoFar(), helped: true };
       save(progress);
       draw(everyRow, "all");
-      say(missing ? `Good idea! Count the rows of ${columns}.` : "Good idea! The last number is how many altogether.");
+      announce("hint", "Good idea!", missing ? `Count the rows of ${columns}.` : "The last number is how many altogether.");
     };
     host.querySelector(".help")?.addEventListener("click", showMe);
 
@@ -167,7 +183,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       streak = firstTime ? streak + 1 : 0;
       const onAStreak = streak > 0 && streak % STREAK === 0;
       const praise = onAStreak ? `Wow, ${streak} in a row!` : newStar ? "You won a golden star!" : firstTime ? PRAISE[progress.done % PRAISE.length] : missed ? "You kept trying!" : "Asking is clever!";
-      say(`${praise} ${rowsOf} makes ${total}.`);
+      announce("good", praise!, `${rowsOf} makes ${total}.`);
       const show = onAStreak ? "fireworks" : firstTime ? nextShow() : "thumbs-up";
       celebrate(find(".garden"), show, onAStreak ? "big" : "small");
       playSound(onAStreak ? "streak" : newStar ? "golden" : "right");
