@@ -12,7 +12,7 @@ The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-aca
 - [x] **4. Maths engine:** question selection, answer choices, adaptive practice, tests
 - [x] **5. Magic Garden, part 1:** one playable level
 - [x] **6. Magic Garden, part 2:** levels, celebrations, friends to collect, sound
-- [ ] **7. Release:** parent progress page, "how to add a game" guide, version 1.0
+- [ ] **7. Release:** ~~parent progress page~~ (done, see notes), "how to add a game" guide, version 1.0
 
 To start a session, open a new Claude session on this repository and say: "Do session N from docs/PLAN.md".
 
@@ -81,3 +81,15 @@ Missed facts come back more often.
 - Older saves without levels carry on in the first garden.
 - To find out next: is it still boring? If so, try shorter gardens (`QUESTIONS_PER_GARDEN`) or more kinds of break. Read-aloud messages are an idea not yet built.
 - Sound levels were measured but not heard. Not tried by hand in real Safari or on Windows.
+
+### Session 7, part 1: parents' page
+- The owner asked to see how long is spent on each question. It's under Grown-ups, then See progress. The guide and version 1.0 are still to do.
+- `src/core/maths/history.ts` keeps the last 500 answers in the game's progress; `src/core/maths/report.ts` draws the page. Any maths game can use both through `report` in its `PlayableGame`.
+- Time runs from the answers appearing to the right one being chosen, including wrong tries. Planting, celebrations and time with the page hidden don't count, and one question counts for two minutes at most. Time before closing the game mid-question counts only if there was a miss.
+- "Usual time" is the median. Times are never shown to the child: no timers in the game.
+- Times exist only from this version on. Nothing was recorded before it.
+
+### Second play test (difficulty)
+- Finding: too simple, and it doesn't get harder even though she makes mistakes. It isn't known whether she was on the session 5 or session 6 version.
+- Cause: any miss counts as "doesn't know it", so easy sums come back with more help. A simulated child who slips on 3 in 10 easy sums saw no new table until about question 226 in session 5, and about 66 before Butterfly Meadow opens in session 6. Only about 14% of Rose Garden answers are above 20.
+- Not changed yet: the fix is waiting for the owner's decision.

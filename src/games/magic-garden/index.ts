@@ -1,5 +1,6 @@
 import { flower } from "../../core/art";
 import type { PlayableGame } from "../../core/game";
+import { showMathsReport } from "../../core/maths/report";
 import { playGarden } from "./play";
 import { type GardenProgress, newGarden, readGarden } from "./progress";
 
@@ -16,4 +17,5 @@ export const magicGarden: PlayableGame<GardenProgress> = {
   newProgress: newGarden,
   readProgress: readGarden,
   start: playGarden,
+  report: (host, { practice, history }) => showMathsReport(host, practice, history),
 };

@@ -8,7 +8,7 @@ import { TABLES, factsIn } from "../src/core/maths/facts";
 import { newPractice, nextQuestion, recordAnswer } from "../src/core/maths/practice";
 import { newGarden, readGarden } from "../src/games/magic-garden/progress";
 
-test.each(["save-v1-garden.json", "save-v1-garden-levels.json"])("%s still loads exactly", (file) => {
+test.each(["save-v1-garden.json", "save-v1-garden-levels.json", "save-v1-garden-history.json"])("%s still loads exactly", (file) => {
   const text = readFileSync(new URL(`./fixtures/${file}`, import.meta.url), "utf8");
   const saved = JSON.parse(text);
   expect(readSave(text, games)).toMatchObject({

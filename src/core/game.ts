@@ -31,6 +31,8 @@ export interface PlayableGame<Progress = unknown> extends GameCard {
    * sounds, listeners). The app draws the button back to the castle.
    */
   start(host: HTMLElement, context: GameContext<Progress>): () => void;
+  /** Draws how the player is doing, for the parents' page. */
+  report?(host: HTMLElement, progress: Progress): void;
 }
 
 export type Game = ComingSoonGame | PlayableGame;

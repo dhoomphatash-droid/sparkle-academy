@@ -1,9 +1,11 @@
 import { fairy, flower } from "../../core/art";
 import { CELEBRATIONS, type Celebration, celebrate } from "../../core/celebrate";
 import type { GameContext } from "../../core/game";
+import { LONGEST_SECONDS, addAnswer } from "../../core/maths/history";
 import { shuffle } from "../../core/maths/facts";
 import { type Question, nextQuestion, questionFor, recordAnswer } from "../../core/maths/practice";
 import { playSound } from "../../core/sound";
+import { Stopwatch } from "../../core/stopwatch";
 import { FRIENDS, type Friend, portrait } from "./friends";
 import { LEVELS, earlierTables, isOpen, known } from "./levels";
 import { type PlotOptions, plot } from "./plot";
@@ -16,6 +18,7 @@ const STREAK = 3;
 
 /** Plays gardens of ten questions, one after another. Returns a function that stops the game. */
 export function playGarden(host: HTMLElement, { progress, save }: GameContext<GardenProgress>): () => void {
+  const watch = new Stopwatch();
   let streak = 0;
   let shows: Celebration[] = [];
   let openAtStart = openCount();
@@ -37,7 +40,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     const question = progress.current
       ? questionFor(progress.practice, progress.current)
       : nextQuestion(progress.practice, Math.random, LEVELS[progress.level]!.tables, earlierTables(progress.level));
-    progress.current ??= { rows: question.rows, columns: question.columns, missed: false };
+    progress.current ??= { rows: question.rows, columns: question.columns, missed: false, seconds: 0 };
     save(progress);
     ask(question);
   }
@@ -73,8 +76,11 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     };
 
     let misses = 0;
+    const before = progress.current?.seconds ?? 0;
+    const secondsSoFar = () => Math.min(LONGEST_SECONDS, Math.round((before + watch.seconds()) * 10) / 10);
 
     const offerChoices = () => {
+      watch.restart();
       choices.innerHTML = question.choices
         .map((n) => `<button class="big-button choice" type="button" data-answer="${n}">${n}</button>`)
         .join("");
@@ -91,7 +97,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       streak = 0;
       playSound("wrong");
       button.disabled = true;
-      progress.current = { rows, columns, missed: true };
+      progress.current = { rows, columns, missed: true, seconds: secondsSoFar() };
       save(progress);
       // Each miss shows a little more. The picture always comes before another try.
       const showAll = misses > 1 || step === "count";
@@ -115,6 +121,14 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       if (show === "fireworks") playSound("firework");
 
       progress.practice = recordAnswer(progress.practice, question, firstTime);
+      progress.history = addAnswer(progress.history, {
+        rows,
+        columns,
+        step,
+        seconds: secondsSoFar(),
+        firstTime,
+        at: Date.now(),
+      });
       progress.current = null;
       progress.done += 1;
       progress.visitor = VISITS.includes(progress.done);
@@ -274,5 +288,8 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
   }
 
   next();
-  return () => host.replaceChildren();
+  return () => {
+    watch.stop();
+    host.replaceChildren();
+  };
 }
