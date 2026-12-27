@@ -2,7 +2,7 @@
 
 The player is a princess restoring an enchanted kingdom. Her castle is the home screen, and each game is a place in the kingdom.
 
-The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-academy/ (once published). Merging to `main` publishes a new version.
+The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-academy/. Merging to `main` publishes a new version.
 
 ## Sessions
 
@@ -12,9 +12,9 @@ The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-aca
 - [x] **4. Maths engine:** question selection, answer choices, adaptive practice, tests
 - [x] **5. Magic Garden, part 1:** one playable level
 - [x] **6. Magic Garden, part 2:** levels, celebrations, friends to collect, sound
-- [ ] **7. Release:** ~~parent progress page~~ (done, see notes), "how to add a game" guide, version 1.0
+- [x] **7. Release:** parents' page, "how to add a game" guide, version 1.0
 
-To start a session, open a new Claude session on this repository and say: "Do session N from docs/PLAN.md".
+Next, whenever the owner wants it: Royal Bakery (see Later games), following [Adding a game](ADDING-A-GAME.md).
 
 ## Saving progress
 
@@ -35,6 +35,8 @@ Plant flowers in rows to answer multiplication questions. Correct answers attrac
 Missed facts come back more often.
 
 ## Later games
+
+Each takes about one or two sessions: first a playable round, then rewards and polish.
 
 - **Royal Bakery:** pack boxes of cupcakes for a unicorn tea party (multiplication, then sharing and division)
 - **Treasure Trail:** skip counting along a path
@@ -126,3 +128,9 @@ Missed facts come back more often.
 - Finding: she didn't notice "You did it! 7 rows of 2 makes 14" in the top left corner. Her eyes stay on the sum and the buttons.
 - The fairy and every message now sit directly above the buttons. News about an answer is larger, coloured (gold for right, white with a purple edge for a hint) and pops up. Flowers grown, Change garden and Show me are along the top.
 - Rule for new games: put anything she must read next to what she clicks.
+
+### Session 7, part 2: version 1.0
+- `docs/ADDING-A-GAME.md` is the guide. Its example is `src/games/test-games/example.ts`, a real game that the browser tests play, so it can't go out of date unnoticed.
+- The number pad moved to `src/core/number-pad.ts`, so any game can use it.
+- The Grown-ups page shows the version, from `package.json`. Raise it with every change the owner will want to recognise.
+- Not tested by hand: the game on the Windows PC in Edge or Chrome, apart from what the owner reports from play tests.

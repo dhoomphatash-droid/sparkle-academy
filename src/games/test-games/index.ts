@@ -1,4 +1,5 @@
 import type { Game, PlayableGame } from "../../core/game";
+import { exampleGame } from "./example";
 
 interface StarProgress {
   stars: number;
@@ -34,6 +35,7 @@ function starCounter(id: string, title: string, colour: string): PlayableGame<St
 export const testGames: PlayableGame[] = [
   /* @__PURE__ */ starCounter("test-one", "Test Game One", "#a77be0"),
   /* @__PURE__ */ starCounter("test-two", "Test Game Two", "#ffd36b"),
+  /* @__PURE__ */ exampleGame(),
 ];
 
 export const sleepingTestGame: Game = {

@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+
+const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 
 test("first visit reaches the castle, with no errors or outside requests", async ({ page }) => {
   const problems: string[] = [];
@@ -36,5 +39,6 @@ for (const [width, height] of [[1920, 1080], [1366, 768], [1366, 650], [1024, 76
     await fits("Save to a file");
     await fits("Back");
     await fits("See progress and times");
+    await expect(page.getByText(`Version ${version}`)).toBeVisible();
   });
 }

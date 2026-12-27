@@ -290,6 +290,18 @@ dialog p { margin: 12px 0 24px; }
   to { transform: translateY(12px); }
 }
 
+/* A plain full-size stage any game can start from */
+.game-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
 /* Magic Garden */
 .garden {
   position: relative;

@@ -9,7 +9,7 @@ import { Stopwatch } from "../../core/stopwatch";
 import { FRIENDS, type Friend, portrait } from "./friends";
 import { chooseHelper, hopAlong } from "./helper";
 import { LEVELS, STARS_TO_OPEN, earlierTables, gardensOpen, stars } from "./levels";
-import { numberPad } from "./pad";
+import { numberPad } from "../../core/number-pad";
 import { type PlotOptions, type Spot, plot } from "./plot";
 import { type GardenProgress, QUESTIONS_PER_GARDEN, VISITS } from "./progress";
 
