@@ -86,6 +86,7 @@ h1 {
 
 @media (prefers-reduced-motion: no-preference) {
   .fairy { animation: hover-in-air 3.5s ease-in-out infinite alternate; }
+  g:nth-of-type(even) > .fairy { animation-delay: -1.5s; }
 }
 
 @keyframes hover-in-air {

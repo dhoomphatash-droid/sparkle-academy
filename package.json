@@ -1,6 +1,6 @@
 {
   "name": "sparkle-academy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -19,6 +19,7 @@
     "@playwright/test": "1.63.0",
     "typescript": "7.1.2",
     "vite": "8.4.6",
+    "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2"
   },
   "dependencies": {
