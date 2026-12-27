@@ -58,6 +58,7 @@ export function readGarden(raw: unknown): GardenProgress | undefined {
 
 /** Saves from before there were levels have none, but may be partway through a garden. */
 function readLevel(raw: unknown, playing: boolean): number | null {
+  if (raw === null) return null; // Choosing, perhaps partway through a garden
   if (isCount(raw) && raw < LEVELS.length) return raw;
   return playing ? 0 : null;
 }

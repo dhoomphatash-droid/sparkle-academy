@@ -36,6 +36,8 @@ test("a garden saved before levels existed carries on in the first one", () => {
   const { level: _, friends: __, visitor: ___, ...old } = newGarden();
   expect(readGarden({ ...old, done: 4 })).toMatchObject({ level: 0, done: 4, friends: [], visitor: false });
   expect(readGarden(old)).toMatchObject({ level: null });
+  // Unlike an old save, this one was closed while changing garden.
+  expect(readGarden({ ...newGarden(), done: 4 })).toMatchObject({ level: null, done: 4 });
 });
 
 test("only real friends and gardens are read", () => {

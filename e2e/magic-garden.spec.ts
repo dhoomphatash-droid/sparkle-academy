@@ -229,3 +229,45 @@ for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) 
     await fits(".friend-count");
   });
 }
+
+test("a garden chosen by mistake can be changed without losing flowers", async ({ page }) => {
+  await openAt(page, 3, 4, 4, { done: 4, flowers: 50, level: 1 });
+  await wrongChoice(page, 12).click();
+  await page.getByRole("button", { name: "Change garden" }).click();
+  await expect(page.getByRole("heading", { name: "Pick a garden. You keep your flowers!" })).toBeVisible();
+  expect(await savedFact(page, "3x4")).toMatchObject({ level: 3 });
+  // Closing the game here comes back to the choice.
+  await page.reload();
+  await page.getByRole("button", { name: "Play" }).click();
+  await page.getByRole("button", { name: /^Rose Garden/ }).click();
+  await expect(page.getByRole("img", { name: "4 of 10 done" })).toBeVisible();
+  await expect(page.locator(".garden.level-0")).toBeVisible();
+  await choice(page, (await solve(page)).answer).click();
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("sparkle-academy-save")!).games["magic-garden"]),
+  ).toMatchObject({ done: 5, level: 0 });
+});
+
+for (const [width, height] of [[1366, 650], [800, 600]] as const) {
+  for (const level of [2, 4]) {
+    test(`Change garden stays clear of the sum at ${width}x${height}, ${level === 2 ? "with" : "without"} the picture`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openAt(page, 10, 10, level);
+      const change = (await page.getByRole("button", { name: "Change garden" }).boundingBox())!;
+      const [sum, speech, plot] = await Promise.all(
+        [".sum", ".speech", ".plot"].map(async (s) => ((await page.locator(s).count()) ? page.locator(s).boundingBox() : null)),
+      );
+      // Measure the digits: the box is wider than the text, and the font has empty space above them.
+      const text = await page.locator(".sum").evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const { x, y, height } = range.getBoundingClientRect();
+        return { x, y: y + height / 2 - parseFloat(getComputedStyle(el).fontSize) * 0.45 };
+      });
+      expect(sum).not.toBeNull();
+      expect(change.x + change.width < text.x || change.y + change.height <= text.y).toBe(true);
+      expect(change.y).toBeGreaterThanOrEqual(speech!.y + speech!.height);
+      if (plot) expect(change.y + change.height).toBeLessThanOrEqual(plot.y);
+    });
+  }
+}

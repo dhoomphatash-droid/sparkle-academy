@@ -58,6 +58,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
           <p class="speech" role="status"></p>
           <div class="buds" role="img" aria-label="${progress.done} of ${QUESTIONS_PER_GARDEN} done">${buds()}</div>
         </div>
+        <button class="quiet-button change" type="button">Change garden</button>
         <p class="sum">${missing ? `<span class="answer">?</span> × ${columns} = ${total}` : `${rows} × ${columns} = <span class="answer">?</span>`}</p>
         <div class="field"></div>
         <div class="actions"><div class="choices${progress.done % 2 ? " balloons" : ""}"></div><div class="onward"></div></div>
@@ -65,6 +66,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     const find = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
     const field = find(".field");
     const choices = find(".choices");
+    find(".change").addEventListener("click", changeGarden);
     const say = (text: string) => (find(".speech").textContent = text);
     const draw = (planted: number, totals: PlotOptions["totals"]) => {
       find(".garden").classList.remove("recall");
@@ -139,6 +141,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       if (progress.done === QUESTIONS_PER_GARDEN) progress.gardensFinished += 1;
       save(progress);
       find(".buds").innerHTML = buds();
+      if (progress.done === QUESTIONS_PER_GARDEN) find(".change").remove();
       onward("Next", next);
     };
 
@@ -178,11 +181,22 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     ).join("");
   }
 
+  /** Back to the map, for a garden chosen by mistake. The flowers grown so far come along. */
+  function changeGarden(): void {
+    const { current } = progress;
+    // Leaving a question already missed still counts the miss, so it comes back for practice.
+    if (current?.missed) progress.practice = recordAnswer(progress.practice, current, false);
+    progress.current = null;
+    progress.level = null;
+    save(progress);
+    next();
+  }
+
   function chooseGarden(): void {
     const { practice, friends } = progress;
     host.innerHTML = `
       <div class="garden map">
-        <h2>Which garden shall we grow?</h2>
+        <h2>${progress.done > 0 ? "Pick a garden. You keep your flowers!" : "Which garden shall we grow?"}</h2>
         <div class="levels">
           ${LEVELS.map((level, i) => {
             const open = isOpen(practice, i);
@@ -213,10 +227,8 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     for (const card of host.querySelectorAll<HTMLElement>(".level")) {
       card.addEventListener("click", () => {
         progress.level = Number(card.dataset.level);
-        progress.done = 0;
-        progress.flowers = 0;
+        if (progress.done === 0) openAtStart = openCount();
         streak = 0;
-        openAtStart = openCount();
         playSound("plant");
         next();
       });
