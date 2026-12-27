@@ -27,7 +27,7 @@ function battlements(x: number, y: number, count: number, size: number): string 
   ).join("");
 }
 
-function flower(x: number, y: number, colour: string): string {
+export function flower(x: number, y: number, colour: string): string {
   const petals = [0, 72, 144, 216, 288]
     .map((a) => `<ellipse cy="-11" rx="8" ry="11" transform="rotate(${a})" fill="${colour}"/>`)
     .join("");
@@ -66,7 +66,7 @@ function cloud(x: number, y: number, scale: number): string {
 const ROW_COLOURS = ["#ff8fa8", "#fff3f6", "#a77be0"];
 
 /** The kingdom, drawn entirely in code. Decorative, so hidden from screen readers. */
-export function castleScene(): string {
+export function castleScene({ flowers = true } = {}): string {
   const beds = [250, 1350]
     .flatMap((centre) => flowerGrid(3, 5, centre, 690, 72, 68))
     .map((spot, i) => flower(spot.x, spot.y, ROW_COLOURS[Math.floor((i % 15) / 5)] ?? "#fff"))
@@ -93,7 +93,7 @@ export function castleScene(): string {
     </g>
     <path d="M0 630 Q500 630 800 715 Q1100 630 1600 630 V900 H0 Z" fill="#5fb585"/>
     <path d="M760 708 Q800 700 840 708 Q860 800 960 900 H640 Q740 800 760 708 Z" fill="#fbe3bd"/>
-    ${beds}
+    ${flowers ? beds : ""}
     ${fairy(470, 520, "#ff8fa8")}${fairy(1140, 480, "#a77be0")}
   </svg>`;
 }

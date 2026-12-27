@@ -1,6 +1,6 @@
 {
   "name": "sparkle-academy",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -13,10 +13,12 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "npm run build && npm test && npm run e2e -- --trace off"
+    "check": "npm run build && npm run build:e2e && npm test && npm run e2e -- --trace off",
+    "build:e2e": "vite build --mode e2e --outDir dist-e2e"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
     "typescript": "7.1.2",
     "vite": "8.4.6",
     "vite-plugin-pwa": "2.0.0",

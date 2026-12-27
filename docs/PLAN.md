@@ -8,7 +8,7 @@ The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-aca
 
 - [x] **1. Foundation:** plan, project rules, title screen, tests, automatic checks
 - [x] **2. Browser version:** automatic publishing, offline play, tests in the Chrome, Safari and Firefox engines
-- [ ] **3. Home screen and saving:** game menu, player profile, automatic saving, save file (see below), game registry
+- [x] **3. Home screen and saving:** game menu, player profile, automatic saving, save file (see below), game registry
 - [ ] **4. Maths engine:** question selection, answer choices, adaptive practice, tests
 - [ ] **5. Magic Garden, part 1:** one playable level
 - [ ] **6. Magic Garden, part 2:** all levels, rewards, fairies and unicorns, sound (split if large)
@@ -16,7 +16,7 @@ The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-aca
 
 To start a session, open a new Claude session on this repository and say: "Do session N from docs/PLAN.md".
 
-## Saving progress (session 3)
+## Saving progress
 
 - **Automatic:** progress saves in the browser as the child plays, and the game reopens where the player left off. Ask the browser for persistent storage.
 - **Save file:** "Save to a file" downloads a small JSON file. "Load a file" restores it exactly, in any browser or on another computer.
@@ -48,3 +48,11 @@ Missed facts come back more often.
 - The project changed from a Windows app to browser only. The unfinished Windows version is kept on the branch `claude/session-2-windows-installer`; nothing here depends on it.
 - Publishing needs GitHub Pages switched on once: repository Settings, Pages, Source: "GitHub Actions".
 - Offline play is tested in Chromium only. Real Safari on a Mac and Edge on Windows still need a quick try by hand.
+- Confirmed by hand in Safari on a Mac. Edge or Chrome on Windows is still to be tried.
+
+### Session 3
+- Magic Garden is on the menu as "coming soon". Session 5 replaces `src/games/magic-garden/index.ts` with a `PlayableGame`.
+- Pressing Play returns to the game that was open, or to the castle. There is one player per browser; a save file is the way to switch between children.
+- The home screen shows a reminder a week after the last saved file. A stored save that can't be read is copied to `sparkle-academy-rescued-save` in the browser's storage before anything replaces it.
+- If two tabs are open, a save in one restarts the other, so old progress can't overwrite new.
+- Not tested by hand: saving and loading a file in real Safari and on Windows.

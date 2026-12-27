@@ -1,0 +1,8 @@
+{
+  "format": "sparkle-academy-save",
+  "version": 1,
+  "savedAt": "2026-12-27T10:00:00.000Z",
+  "player": { "nickname": "Bluebell", "look": "luna" },
+  "currentGame": "test-one",
+  "games": { "test-one": { "stars": 3 }, "test-two": { "stars": 7 } }
+}
