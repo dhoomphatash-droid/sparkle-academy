@@ -92,4 +92,12 @@ Missed facts come back more often.
 ### Second play test (difficulty)
 - Finding: too simple, and it doesn't get harder even though she makes mistakes. It isn't known whether she was on the session 5 or session 6 version.
 - Cause: any miss counts as "doesn't know it", so easy sums come back with more help. A simulated child who slips on 3 in 10 easy sums saw no new table until about question 226 in session 5, and about 66 before Butterfly Meadow opens in session 6. Only about 14% of Rose Garden answers are above 20.
-- Not changed yet: the fix is waiting for the owner's decision.
+- Changed, with the owner's agreement:
+  - The first two gardens are always open. Later ones open when a quarter of the one before is known (this replaces the session 6 rule).
+  - One miss on a known or warm-up fact is a slip: it returns after 3 questions without the picture. A second miss brings back counting, a third the picture. This replaces the session 4 rule.
+  - Warm-up tables are mixed and start at 6 ×, 7 × and 4 ×; ×1 comes last. A new table has two facts to build, then goes to counting.
+  - Recall has four closer choices. In the 5 and 10 tables, most wrong choices also end in 5 or 0.
+  - Missing-number puzzles (? × 5 = 35) appear one turn in three once 8 facts are known.
+  - In later gardens, easier tables get one question in four, so old misses can't crowd out new facts.
+- Simulated again with 3 slips in 10, over the first 60 Rose Garden questions: pictures fell from 39% to 10%, and totals above 20 rose from 14% to 50%.
+- Still unknown: whether her misses are careless (fast) or real (slow). The parents' page shows this. The numbers to adjust are at the top of `practice.ts`.

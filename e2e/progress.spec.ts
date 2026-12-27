@@ -28,7 +28,7 @@ const hide = (page: Page, hidden: boolean) =>
 test("time is recorded per question, without time away, and shown to parents", async ({ page }) => {
   await start(page, {});
   await page.getByRole("button", { name: "Play" }).click();
-  await expect(page.locator(".choice")).toHaveCount(3);
+  await expect(page.locator(".choice")).toHaveCount(4);
   await page.clock.fastForward(10_000);
   await hide(page, true);
   await page.clock.fastForward(60_000);

@@ -3,7 +3,7 @@ import { type Answer, type QuestionStats, byQuestion, toCsv, typicalSeconds } fr
 import { type Practice, tableProgress } from "./practice";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const STEP_NAMES = { see: "See it", count: "Count it", remember: "Remember it" } as const;
+const STEP_NAMES = { see: "See it", count: "Count it", remember: "Remember it", missing: "Missing number" } as const;
 /** A pattern needs a few answers before it means anything. */
 const ENOUGH = 10;
 

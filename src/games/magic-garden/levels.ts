@@ -26,7 +26,10 @@ export function known(practice: Practice, index: number): number {
   return sum("known") / sum("total");
 }
 
-/** A garden opens once half of the one before it is known. */
+/** How much of a garden must be known to open the next one. */
+const OPENS_NEXT = 0.25;
+
+/** The first two gardens are always open, so there is a real choice from the start. */
 export function isOpen(practice: Practice, index: number): boolean {
-  return index === 0 || known(practice, index - 1) >= 0.5;
+  return index < 2 || known(practice, index - 1) >= OPENS_NEXT;
 }

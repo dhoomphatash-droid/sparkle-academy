@@ -1,11 +1,16 @@
-import { choicesFor } from "./choices";
-import { type Fact, type Random, TABLES, WARM_UP_TABLES, answerTo, factsIn } from "./facts";
+import { choicesFor, rowChoicesFor } from "./choices";
+import { FACTS_IN_ORDER, type Fact, type Random, TABLES, WARM_UP_TABLES, answerTo, factsIn } from "./facts";
 
-/** See it (build the rows), count it (skip count), then remember it (quick recall). */
-export type Step = "see" | "count" | "remember";
+/**
+ * See it (build the rows), count it (skip count), then remember it (quick
+ * recall). "missing" is a puzzle on a fact she may know: ? × 5 = 35.
+ */
+export type Step = "see" | "count" | "remember" | "missing";
 
 export interface Question extends Fact {
+  /** What to choose: the total, or the number of rows for "missing". */
   answer: number;
+  total: number;
   step: Step;
   choices: number[];
 }
@@ -30,13 +35,23 @@ const COUNT_LEVEL = 2;
 const REMEMBER_LEVEL = 3;
 /** A fact counts as known once it has been recalled correctly at least once. */
 const KNOWN_LEVEL = 4;
+/** Right first time, on a warm-up fact never asked before. */
+const ALREADY_KNEW_LEVEL = 5;
 const MAX_LEVEL = 6;
-/** Questions to wait before asking again, by level. Missed facts return soonest. */
+/** Questions to wait before asking again after a right answer, by level. */
 const WAIT = [0, 3, 5, 10, 25, 60, 120] as const;
+const WAIT_AFTER_MISS = 3;
 /** New facts wait while this many are still being learned. */
 const MAX_LEARNING = 4;
 /** After this many misses running, the next question is one the player knows well. */
-const MISSES_BEFORE_EASY = 2;
+const MISSES_BEFORE_EASY = 3;
+/** Each new table starts with this many facts to build. The rest start with counting. */
+const SEE_FIRST = 2;
+/** In a later garden, one question in this many looks back at easier tables. */
+const REVIEW_EVERY = 4;
+/** Missing-number puzzles start once this many facts are known, one turn in three. */
+const KNOWN_BEFORE_PUZZLES = 8;
+const PUZZLE_EVERY = 3;
 
 const keyOf = ({ rows, columns }: Fact) => `${rows}x${columns}`;
 const FACTS = new Map(TABLES.flatMap(factsIn).map((fact) => [keyOf(fact), fact]));
@@ -61,7 +76,11 @@ export function nextQuestion(
 
 /** The question for one fact, such as the one that was open when the game closed. */
 export function questionFor(practice: Practice, fact: Fact, random: Random = Math.random): Question {
-  return { ...fact, answer: answerTo(fact), step: stepFor(practice, fact), choices: choicesFor(fact, random) };
+  const step = stepFor(practice, fact);
+  const total = answerTo(fact);
+  if (step === "missing") return { ...fact, step, total, answer: fact.rows, choices: rowChoicesFor(fact, random) };
+  // Recall gets a fourth choice, so guessing works less often.
+  return { ...fact, step, total, answer: total, choices: choicesFor(fact, random, step === "remember" ? 4 : 3) };
 }
 
 /** Whether a fact is one this app teaches. Use it to check facts read from a save. */
@@ -72,21 +91,31 @@ export function isFact(fact: Fact): boolean {
 /**
  * Records an answer. Pass whether the first try was right: getting there on a
  * second try, after seeing the picture, still means the fact needs practice.
+ * One miss on a fact she knows is treated as a slip: it returns soon, but
+ * without the picture. Only another miss brings the help back.
  */
 export function recordAnswer(practice: Practice, fact: Fact, rightFirstTime: boolean): Practice {
   const key = keyOf(fact);
   const before = practice.facts[key]?.level;
   const answered = practice.answered + 1;
   let level: number;
-  if (rightFirstTime) level = Math.min(MAX_LEVEL, (before ?? startingLevel(fact)) + 1);
-  // A fact that was once remembered goes back to skip counting, not to the start.
-  else level = before !== undefined && before >= REMEMBER_LEVEL ? COUNT_LEVEL : 1;
+  if (rightFirstTime) {
+    const warmUp = WARM_UP_TABLES.includes(fact.columns);
+    if (before === undefined && warmUp) level = ALREADY_KNEW_LEVEL;
+    else level = Math.min(MAX_LEVEL, (before ?? startingLevel(practice, fact)) + 1);
+    // Warm-up tables don't need every step again after a miss.
+    if (warmUp) level = Math.max(level, REMEMBER_LEVEL);
+  } else {
+    const was = before ?? startingLevel(practice, fact);
+    const slip = was >= KNOWN_LEVEL || (before === undefined && was === REMEMBER_LEVEL);
+    level = slip ? REMEMBER_LEVEL : was === REMEMBER_LEVEL ? COUNT_LEVEL : 1;
+  }
 
   return {
     answered,
     missesInARow: rightFirstTime ? 0 : practice.missesInARow + 1,
     last: key,
-    facts: { ...practice.facts, [key]: { level, due: answered + WAIT[level]! } },
+    facts: { ...practice.facts, [key]: { level, due: answered + (rightFirstTime ? WAIT[level]! : WAIT_AFTER_MISS) } },
   };
 }
 
@@ -135,32 +164,28 @@ function chooseFact(
   tables: readonly number[],
   review: readonly number[],
 ): Fact {
-  const available = TABLES.flatMap(factsIn).filter(
-    (fact) => tables.includes(fact.columns) || (review.includes(fact.columns) && practice.facts[keyOf(fact)]),
+  const own = FACTS_IN_ORDER.filter((fact) => tables.includes(fact.columns));
+  if (own.length === 0) throw new Error("No times tables to practise");
+  const askable = own.filter((fact) => keyOf(fact) !== practice.last);
+  const met = metAmong(practice, askable);
+  const unmet = askable.filter((fact) => !practice.facts[keyOf(fact)]);
+  const reviewable = metAmong(
+    practice,
+    FACTS_IN_ORDER.filter((fact) => review.includes(fact.columns) && keyOf(fact) !== practice.last),
   );
-  if (!available.some((fact) => tables.includes(fact.columns))) throw new Error("No times tables to practise");
-  const askable = available.filter((fact) => keyOf(fact) !== practice.last);
-
-  const met: { fact: Fact; level: number; due: number }[] = [];
-  const unmet: Fact[] = [];
-  for (const fact of askable) {
-    const record = practice.facts[keyOf(fact)];
-    if (record) met.push({ fact, ...record });
-    else unmet.push(fact);
-  }
 
   if (practice.missesInARow >= MISSES_BEFORE_EASY) {
-    const best = Math.max(0, ...met.map(({ level }) => level));
-    if (best >= KNOWN_LEVEL) return pick(met.filter(({ level }) => level === best), random).fact;
+    const all = [...met, ...reviewable];
+    const best = Math.max(0, ...all.map(({ level }) => level));
+    if (best >= KNOWN_LEVEL) return pick(all.filter(({ level }) => level === best), random).fact;
   }
 
-  // Least known first, then whichever has waited longest.
-  const due = met
-    .filter((entry) => entry.due <= practice.answered)
-    .sort((a, b) => a.level - b.level || a.due - b.due);
-  if (due[0]) return due[0].fact;
+  // Easier tables only get an occasional turn, or old slips would crowd out this garden's own facts.
+  const lookBack = practice.answered % REVIEW_EVERY === REVIEW_EVERY - 1 ? mostDue(practice, reviewable) : undefined;
+  const due = lookBack ?? mostDue(practice, met);
+  if (due) return due;
 
-  const learning = available.filter((fact) => (practice.facts[keyOf(fact)]?.level ?? KNOWN_LEVEL) < REMEMBER_LEVEL);
+  const learning = own.filter((fact) => (practice.facts[keyOf(fact)]?.level ?? KNOWN_LEVEL) < REMEMBER_LEVEL);
   // The next few in teaching order, so questions don't march up the table.
   if (unmet.length > 0 && learning.length < MAX_LEARNING) return pick(unmet.slice(0, 3), random);
 
@@ -168,15 +193,45 @@ function chooseFact(
   return unmet[0]!;
 }
 
+interface Met extends FactRecord {
+  fact: Fact;
+}
+
+function metAmong(practice: Practice, facts: readonly Fact[]): Met[] {
+  return facts.flatMap((fact) => {
+    const record = practice.facts[keyOf(fact)];
+    return record ? [{ fact, ...record }] : [];
+  });
+}
+
+/** Least known first, then whichever has waited longest. */
+function mostDue(practice: Practice, met: readonly Met[]): Fact | undefined {
+  return met
+    .filter((entry) => entry.due <= practice.answered)
+    .sort((a, b) => a.level - b.level || a.due - b.due)[0]?.fact;
+}
+
+/** Depends only on the saved practice, so a question reopened later is the same kind. */
 function stepFor(practice: Practice, fact: Fact): Step {
-  const level = practice.facts[keyOf(fact)]?.level ?? startingLevel(fact);
+  const record = practice.facts[keyOf(fact)];
+  const level = record?.level ?? startingLevel(practice, fact);
+  if (
+    (record ? level >= KNOWN_LEVEL : level === REMEMBER_LEVEL) &&
+    fact.rows > 1 &&
+    practice.answered % PUZZLE_EVERY === PUZZLE_EVERY - 1 &&
+    Object.values(practice.facts).filter((other) => other.level >= KNOWN_LEVEL).length >= KNOWN_BEFORE_PUZZLES
+  ) {
+    return "missing";
+  }
   if (level >= REMEMBER_LEVEL) return "remember";
   return level === COUNT_LEVEL ? "count" : "see";
 }
 
-/** Warm-up tables begin with recall. A miss sends a fact back to "see it". */
-function startingLevel(fact: Fact): number {
-  return WARM_UP_TABLES.includes(fact.columns) ? REMEMBER_LEVEL : 1;
+/** Warm-up tables begin with recall. Other tables build a couple of facts, then count. */
+function startingLevel(practice: Practice, fact: Fact): number {
+  if (WARM_UP_TABLES.includes(fact.columns)) return REMEMBER_LEVEL;
+  const met = factsIn(fact.columns).filter((other) => practice.facts[keyOf(other)]).length;
+  return met < SEE_FIRST ? 1 : COUNT_LEVEL;
 }
 
 function pick<T>(items: readonly T[], random: Random): T {

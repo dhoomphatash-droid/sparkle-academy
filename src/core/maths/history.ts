@@ -16,7 +16,7 @@ export const HISTORY_LIMIT = 500;
 /** Longer than this means a break, not thinking. */
 export const LONGEST_SECONDS = 120;
 
-const STEPS: readonly Step[] = ["see", "count", "remember"];
+const STEPS: readonly Step[] = ["see", "count", "remember", "missing"];
 
 export function addAnswer(history: readonly Answer[], answer: Answer): Answer[] {
   return [...history, answer].slice(-HISTORY_LIMIT);
