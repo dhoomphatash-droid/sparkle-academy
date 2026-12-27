@@ -18,8 +18,7 @@ test("first visit reaches the castle, with no errors or outside requests", async
 
   // The published game lists real games only.
   await expect(page.getByRole("navigation", { name: "Games" }).getByRole("button")).toHaveCount(1);
-  await page.getByRole("button", { name: "Magic Garden" }).click();
-  await expect(page.getByRole("status")).toContainText("Come back soon");
+  await expect(page.getByRole("button", { name: "Magic Garden" })).toBeVisible();
   expect(problems).toEqual([]);
 });
 

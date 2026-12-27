@@ -51,8 +51,17 @@ export function nextQuestion(
   random: Random = Math.random,
   tables: readonly number[] = TABLES,
 ): Question {
-  const fact = chooseFact(practice, random, tables);
+  return questionFor(practice, chooseFact(practice, random, tables), random);
+}
+
+/** The question for one fact, such as the one that was open when the game closed. */
+export function questionFor(practice: Practice, fact: Fact, random: Random = Math.random): Question {
   return { ...fact, answer: answerTo(fact), step: stepFor(practice, fact), choices: choicesFor(fact, random) };
+}
+
+/** Whether a fact is one this app teaches. Use it to check facts read from a save. */
+export function isFact(fact: Fact): boolean {
+  return FACTS.has(keyOf(fact));
 }
 
 /**
