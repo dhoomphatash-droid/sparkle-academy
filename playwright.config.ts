@@ -13,10 +13,14 @@ export default defineConfig({
         { name: "firefox", use: devices["Desktop Firefox"] },
       ]
     : [chromium],
-  webServer: {
-    // Tests run against the production build, so build first.
-    command: "npm run preview -- --port 4173 --strictPort",
-    url: "http://localhost:4173",
+  // Tests run against production builds, so build first (see "check" in package.json).
+  webServer: [
+    { port: 4173, outDir: "dist" }, // The published game
+    { port: 4174, outDir: "dist-e2e" }, // The same, plus two tiny test games
+  ].map(({ port, outDir }) => ({
+    // Two servers for one project is intended here, hence --bypass-lock.
+    command: `npm run preview -- --port ${port} --strictPort --bypass-lock --outDir ${outDir}`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
-  },
+  })),
 });

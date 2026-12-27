@@ -16,7 +16,7 @@ body {
   user-select: none;
 }
 
-.title-screen {
+.screen {
   position: relative;
   height: 100vh;
   overflow: hidden;
@@ -29,7 +29,7 @@ body {
   height: 100%;
 }
 
-h1 {
+.logo {
   position: absolute;
   top: 2vh;
   width: 100%;
@@ -52,6 +52,11 @@ h1 {
   align-items: center;
   gap: 16px;
 }
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 44px; font-weight: 800; line-height: 1.1; }
+h2 { font-size: 26px; }
+button, input { font: inherit; color: inherit; }
 
 .message {
   margin: 0;
@@ -82,7 +87,198 @@ h1 {
 
 .big-button:hover { background: #d25690; }
 .big-button:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--rose-deep); }
-.big-button:focus-visible { outline: 5px solid var(--ink); outline-offset: 5px; }
+:focus-visible { outline: 5px solid var(--ink); outline-offset: 4px; }
+
+.quiet-button, .chip {
+  min-height: 64px;
+  padding: 8px 24px;
+  border: 3px solid var(--rose-deep);
+  border-radius: 22px;
+  background: var(--cream);
+  font-size: 24px;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.quiet-button:hover, .chip:hover { background: #ffe3ec; }
+.chip[aria-pressed="true"] { background: var(--rose-deep); color: #fff; }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+/* Cards over the scene: setup and grown-ups */
+.panel {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(940px, 100% - 32px);
+  height: fit-content;
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: min(20px, 2vh);
+  padding: min(28px, 3vh) 32px;
+  border-radius: 36px;
+  background: var(--cream);
+  text-align: center;
+}
+
+.panel p { max-width: 34em; font-size: 22px; }
+.panel .small { font-size: 18px; }
+.panel .message { background: #ffe3ec; }
+
+.looks { display: flex; gap: 16px; }
+
+.look {
+  position: relative;
+  border: 5px solid transparent;
+  border-radius: 28px;
+  background: #d3eef0;
+  cursor: pointer;
+}
+
+.look svg { display: block; width: min(170px, 19vw, 25vh); }
+.look input { position: absolute; opacity: 0; }
+.look:hover { background: #bfe6ea; }
+.look:has(:checked) { border-color: var(--rose); background: #ffe3ec; }
+.look:has(:checked)::after {
+  content: "✓";
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--rose);
+  color: #fff;
+  font-size: 28px;
+  line-height: 44px;
+}
+.look:has(:focus-visible) { outline: 5px solid var(--ink); outline-offset: 4px; }
+
+.names { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+#nickname {
+  width: 210px;
+  min-height: 64px;
+  padding: 8px 16px;
+  border: 3px solid var(--rose-deep);
+  border-radius: 22px;
+  background: #fff;
+  font-size: 24px;
+  user-select: text;
+}
+
+/* The castle and the bar above each game */
+.home, .game { display: flex; flex-direction: column; }
+.home > :not(.scene), .game > * { position: relative; }
+
+.home header, .game header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 24px;
+}
+
+.home h1 {
+  flex: 1;
+  color: var(--cream);
+  -webkit-text-stroke: 0.16em var(--rose-deep);
+  paint-order: stroke fill;
+}
+
+.portrait {
+  width: 104px;
+  height: 104px;
+  padding: 6px 6px 0;
+  overflow: hidden;
+  border: 5px solid var(--rose-deep);
+  border-radius: 50%;
+  background: #ffe3ec;
+  cursor: pointer;
+}
+
+.portrait:hover { background: #fff; }
+.portrait svg { display: block; width: 100%; }
+
+.reminder { display: block; font-size: 17px; color: var(--rose-deep); }
+
+.home .message { align-self: center; margin-top: auto; }
+
+.games {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+  max-height: 70vh;
+  padding: 16px 24px 5vh;
+  overflow: auto;
+}
+
+.game-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 256px;
+  padding: 8px 8px 12px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--cream);
+  box-shadow: 0 8px 0 var(--rose-deep);
+  font-size: 28px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.game-card svg { display: block; width: 100%; margin-bottom: 8px; border-radius: 20px; }
+.game-card:hover { background: #ffe3ec; }
+.game-card:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--rose-deep); }
+
+.game-title { width: 100%; text-align: center; }
+
+.tag {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 2px 14px;
+  border-radius: 14px;
+  background: var(--cream);
+  font-size: 18px;
+}
+
+.game { background: #d3eef0; }
+
+.game-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  font-size: 44px;
+}
+
+dialog {
+  max-width: 640px;
+  padding: 32px;
+  border: 0;
+  border-radius: 36px;
+  background: var(--cream);
+  color: var(--ink);
+  text-align: center;
+  font-size: 22px;
+}
+
+dialog::backdrop { background: rgb(74 31 61 / 60%); }
+dialog p { margin: 12px 0 24px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .fairy { animation: hover-in-air 3.5s ease-in-out infinite alternate; }

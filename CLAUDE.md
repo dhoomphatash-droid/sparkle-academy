@@ -6,12 +6,13 @@ Read `docs/PLAN.md` first: it holds the session plan and current status.
 ## Working in sessions
 - Do one session from the plan at a time, then stop. Split a session if it grows too big.
 - Finish with `npm run check` passing, `docs/PLAN.md` updated (status and handover notes), and work pushed to a branch.
+- `main` only accepts pull requests, and merging one publishes the game. Open the pull request, then let the owner merge it.
 - Commit in small steps so an interrupted session loses little.
 - Only claim what was tested. List anything untested in the handover notes.
 
 ## Commands
 - `npm run dev`: run in a browser at http://localhost:5173
-- `npm test`: logic tests (Vitest). `npm run e2e`: browser tests (Playwright; needs `npm run build` first)
+- `npm test`: logic tests (Vitest). `npm run e2e`: browser tests (Playwright; needs `npm run build` and `npm run build:e2e` first)
 - `npm run check`: build and all tests
 
 `@playwright/test` is pinned to the version whose browser is preinstalled in Claude's cloud sessions. Don't bump it casually.
@@ -27,13 +28,17 @@ Read `docs/PLAN.md` first: it holds the session plan and current status.
 ## Structure
 - `src/screens/`: app screens. `src/games/<game-id>/`: one folder per game.
 - Games never import from each other. Shared code goes in `src/core/`.
-- Each game will export a definition (id, title, icon, start function) listed in one registry, so adding a game means one new folder and one new line. Session 3 defines the exact interface.
+- `src/app.ts` moves between screens. Screens are functions that draw into the root element.
+- A game implements the `Game` interface in `src/core/game.ts` and is listed in `src/games/registry.ts`. Adding a game means one new folder and one new line.
+- Games save only through `context.save()`, which keeps each game's progress separate. The app draws the way back to the castle.
+- `src/games/test-games/` holds two tiny games that exist only in the `e2e` build. They prove the menu and saving, and must never reach the published build.
 - New games ship by merging to `main`. Never load game code from anywhere else.
 
 ## Saved progress
 - Progress saves automatically in the browser. A save file (JSON) is the backup, and the way to move to another browser or computer.
 - Treat a loaded file as untrusted: check its size, format and every value, ignore unknown fields, and never put its text into HTML. A bad file shows a friendly message and leaves current progress alone.
-- Every save carries a format version. New app versions must still open old saves.
+- Every save carries a format version. New app versions must still open old saves: never delete a file in `tests/fixtures/`, and add one for each new version.
+- A game id is permanent, because save files use it.
 - Ask before a loaded file replaces existing progress.
 
 ## Child safety (always applies)
