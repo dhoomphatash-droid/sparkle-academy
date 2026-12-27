@@ -35,5 +35,6 @@ for (const [width, height] of [[1920, 1080], [1366, 768], [1366, 650], [1024, 76
     await page.getByRole("button", { name: "Grown-ups" }).click();
     await fits("Save to a file");
     await fits("Back");
+    await fits("See progress and times");
   });
 }

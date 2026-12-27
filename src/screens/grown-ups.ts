@@ -1,4 +1,5 @@
 import type { App } from "../app";
+import { download, localDate } from "../core/download";
 import { MAX_SAVE_BYTES, type Save } from "../core/save";
 import { castleScene } from "./castle-scene";
 
@@ -21,8 +22,11 @@ export function showGrownUps(app: App): void {
           <input type="file" accept=".json,application/json" aria-label="Save file" hidden/>
         </div>
         <p class="message" role="status"></p>
-        <p class="small">The file holds the princess’s name, her look and progress in each game, so choose a nickname, not a real name. Nothing is sent over the internet. Safari can clear progress after about a week without a visit, so keep a file too.</p>
-        <button class="quiet-button" type="button" data-go="back">Back</button>
+        <p class="small">The file holds the princess’s name, her look, progress in each game and recent answer times, so choose a nickname, not a real name. Nothing is sent over the internet. Safari can clear progress after about a week without a visit, so keep a file too.</p>
+        <div class="row">
+          <button class="quiet-button" type="button" data-go="back">Back</button>
+          ${save ? `<button class="quiet-button" type="button" data-go="progress">See progress and times</button>` : ""}
+        </div>
       </div>
       <dialog aria-labelledby="replace-title">
         <h2 id="replace-title">Replace this progress?</h2>
@@ -55,6 +59,7 @@ export function showGrownUps(app: App): void {
     say("Your file is on its way to your downloads.");
   });
 
+  app.root.querySelector("[data-go=progress]")?.addEventListener("click", () => app.progress());
   find("[data-go=back]").addEventListener("click", () => (save ? app.home() : app.setup()));
   find("[data-go=load]").addEventListener("click", () => picker.click());
   picker.addEventListener("change", async () => {
@@ -83,19 +88,4 @@ export function showGrownUps(app: App): void {
   find("[data-answer=yes]").addEventListener("click", () => {
     if (waiting) load(waiting);
   });
-}
-
-function localDate(date: Date): string {
-  const two = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-}
-
-function download(name: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  // Safari needs the address to outlive the click.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

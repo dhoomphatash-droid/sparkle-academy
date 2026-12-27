@@ -3,6 +3,7 @@ import { Store, browserStorage, SAVE_KEY } from "./core/store";
 import { showGame } from "./screens/game-frame";
 import { showGrownUps } from "./screens/grown-ups";
 import { showHome } from "./screens/home";
+import { showProgress } from "./screens/progress";
 import { showSetup } from "./screens/setup";
 import { showTitle } from "./screens/title";
 
@@ -52,6 +53,10 @@ export class App {
 
   grownUps(): void {
     this.#show(() => showGrownUps(this));
+  }
+
+  progress(): void {
+    this.#show(() => showProgress(this));
   }
 
   #show(screen: () => void | (() => void)): void {

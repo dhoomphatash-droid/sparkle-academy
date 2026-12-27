@@ -1,4 +1,5 @@
 import type { Fact } from "../../core/maths/facts";
+import { type Answer, readHistory } from "../../core/maths/history";
 import { type Practice, isFact, newPractice, readPractice } from "../../core/maths/practice";
 import { FRIENDS } from "./friends";
 import { LEVELS } from "./levels";
@@ -22,11 +23,13 @@ export interface GardenProgress {
   allFlowers: number;
   gardensFinished: number;
   /** The question on screen, so closing the game doesn't skip it or forget a miss. */
-  current: (Fact & { missed: boolean }) | null;
+  current: (Fact & { missed: boolean; seconds: number }) | null;
+  /** Recent answers with their times, for the parents' page. */
+  history: Answer[];
 }
 
 export function newGarden(): GardenProgress {
-  return { practice: newPractice(), level: null, friends: [], visitor: false, done: 0, flowers: 0, allFlowers: 0, gardensFinished: 0, current: null };
+  return { practice: newPractice(), level: null, friends: [], visitor: false, done: 0, flowers: 0, allFlowers: 0, gardensFinished: 0, current: null, history: [] };
 }
 
 export function readGarden(raw: unknown): GardenProgress | undefined {
@@ -49,6 +52,7 @@ export function readGarden(raw: unknown): GardenProgress | undefined {
     allFlowers,
     gardensFinished,
     current,
+    history: readHistory(saved.history),
   };
 }
 
@@ -61,9 +65,9 @@ function readLevel(raw: unknown, playing: boolean): number | null {
 /** A damaged question is simply replaced by a new one. */
 function readCurrent(raw: unknown): GardenProgress["current"] {
   if (typeof raw !== "object" || raw === null) return null;
-  const { rows, columns, missed } = raw as Record<string, unknown>;
+  const { rows, columns, missed, seconds } = raw as Record<string, unknown>;
   if (typeof rows !== "number" || typeof columns !== "number" || !isFact({ rows, columns })) return null;
-  return { rows, columns, missed: missed === true };
+  return { rows, columns, missed: missed === true, seconds: typeof seconds === "number" && seconds > 0 ? seconds : 0 };
 }
 
 function isCount(value: unknown): value is number {
