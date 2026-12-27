@@ -5,7 +5,7 @@ Read `docs/PLAN.md` first: it holds the session plan and current status.
 
 ## Working in sessions
 - Do one session from the plan at a time, then stop. Split a session if it grows too big.
-- Finish with `npm run check` passing, `docs/PLAN.md` updated (status and handover notes), and work pushed to a branch.
+- Finish with `npm run check` passing, the version in `package.json` raised (`npm version minor --no-git-tag-version`), `docs/PLAN.md` updated (status and handover notes), and work pushed to a branch.
 - `main` only accepts pull requests, and merging one publishes the game. Open the pull request, then let the owner merge it.
 - Commit in small steps so an interrupted session loses little.
 - Only claim what was tested. List anything untested in the handover notes.
@@ -27,19 +27,21 @@ Read `docs/PLAN.md` first: it holds the session plan and current status.
 
 ## Structure
 - `src/screens/`: app screens. `src/games/<game-id>/`: one folder per game.
+- `src/games/test-games/example.ts` is the example in the guide. Keep it small and working.
 - Games never import from each other. Shared code goes in `src/core/`.
 - `src/app.ts` moves between screens. Screens are functions that draw into the root element.
-- A game implements the `Game` interface in `src/core/game.ts` and is listed in `src/games/registry.ts`. Adding a game means one new folder and one new line.
+- A game implements the `Game` interface in `src/core/game.ts` and is listed in `src/games/registry.ts`. Adding a game means one new folder and one new line: follow `docs/ADDING-A-GAME.md`.
 - `src/core/maths/` picks questions, answer choices and what to practise next. It has no screen code or clocks, and takes its randomness as an argument so tests can repeat it. Games use it rather than making their own questions.
+- `src/core/number-pad.ts` is the number pad. A right first answer there is the only proof that a fact is known, so never show choices for a question whose step is `prove`.
 - `src/core/celebrate.ts` and `src/core/sound.ts` provide celebrations and sounds for every game. Celebrations must never block clicks or flash.
 - Games save only through `context.save()`, which keeps each game's progress separate. The app draws the way back to the castle.
-- `src/games/test-games/` holds two tiny games that exist only in the `e2e` build. They prove the menu and saving, and must never reach the published build.
+- `src/games/test-games/` holds tiny games that exist only in the `e2e` build. They prove the menu and saving, and must never reach the published build.
 - New games ship by merging to `main`. Never load game code from anywhere else.
 
 ## Saved progress
 - Progress saves automatically in the browser. A save file (JSON) is the backup, and the way to move to another browser or computer.
 - Treat a loaded file as untrusted: check its size, format and every value, ignore unknown fields, and never put its text into HTML. A bad file shows a friendly message and leaves current progress alone.
-- Every save carries a format version. New app versions must still open old saves: never delete a file in `tests/fixtures/`, and add one for each new version.
+- Every save carries a format version. New app versions must still open old saves: never delete a file in `tests/fixtures/`, and add one whenever the saved data changes.
 - A game id is permanent, because save files use it.
 - Ask before a loaded file replaces existing progress.
 
@@ -50,6 +52,7 @@ Read `docs/PLAN.md` first: it holds the session plan and current status.
 
 ## Design for a 7-year-old
 - Mouse only: single clicks, no required typing, dragging or double-clicking. Click targets at least 64px.
+- Put anything she must read right next to what she clicks. Messages in a corner go unseen (play test).
 - Short words, big text. Never rely on colour alone.
 - No countdown timers, lives or lost progress. A wrong answer shows the picture (rows and columns) and allows another try.
 - Long runs of plain questions are boring (first play test): celebrate right answers in varied ways, and break up a round with something that isn't a question.

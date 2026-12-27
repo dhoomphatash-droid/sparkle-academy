@@ -2,9 +2,28 @@
 
 A free, open-source browser game world where kids learn maths by growing magic gardens with fairies and unicorns. No ads, no accounts, works offline after the first visit.
 
-![Title screen: a pink-roofed castle with fairies and rows of flowers](docs/title-screen.png)
+**[Play it now](https://dhoomphatash-droid.github.io/sparkle-academy/)** in Chrome, Edge, Safari or Firefox on a computer.
 
-**Status:** early development. See the [plan](docs/PLAN.md).
+![Magic Garden: 7 rows of 2 flowers, a unicorn with a rainbow, and the message "Hooray! 7 rows of 2 makes 14."](docs/magic-garden.png)
+
+## Magic Garden
+
+Made for children around 7 who are starting their times tables.
+
+- **See it, count it, remember it:** every sum starts as rows of flowers, and the picture fades away as she learns.
+- **Practice that adapts:** missed sums come back soon, and known ones less often.
+- **Knowing, not guessing:** golden stars are won on a number pad, with no answers to pick from.
+- **Kind to mistakes:** no timers, no lives, and a **Show me** button when she's unsure.
+- **Four gardens and 16 friends** to discover.
+
+## For parents
+
+Under **Grown-ups** you can:
+
+- see how each times table is going, the time spent on each question and which sums are missed most
+- save progress to a file, and load it on another computer
+
+Progress stays in the browser and is never uploaded. Safari can clear it after about a week without a visit, so save a file now and then.
 
 ## Run it from source
 
@@ -16,6 +35,12 @@ npm run dev
 ```
 
 Then open http://localhost:5173.
+
+To run every check, install the test browser once with `npx playwright install chromium`, then use `npm run check`.
+
+## Add a game
+
+Each game is one folder and one line in a list. See [Adding a game](docs/ADDING-A-GAME.md). The [plan](docs/PLAN.md) has ideas for the next ones.
 
 ## Licence
 

@@ -139,3 +139,32 @@ test("a game that isn't ready says so and doesn't open", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("still sleeping");
   await expect(page.getByRole("heading", { name: "Hello, Luna!" })).toBeVisible();
 });
+
+test("the example from the guide plays, remembers its question and has a parents' page", async ({ page }) => {
+  await begin(page);
+  await open(page, "Example Game");
+  const sum = page.getByTestId("sum");
+  for (let i = 0; i < 12; i++) {
+    const first = await sum.textContent();
+    if (i === 1) {
+      await page.reload();
+      await page.getByRole("button", { name: "Play" }).click();
+      await expect(sum).toHaveText(first!);
+    }
+    const [left, columns, total] = first!.match(/\d+|\?/g)!;
+    const answer = left === "?" ? Number(total) / Number(columns) : Number(left) * Number(columns);
+    if (await page.locator(".pad").count()) {
+      for (const digit of String(answer)) await page.locator(`.pad [data-key="${digit}"]`).click();
+      await page.locator(".pad .ok").click();
+    } else {
+      await page.getByRole("button", { name: String(answer), exact: true }).click();
+    }
+    await expect(page.getByRole("status")).toContainText("makes");
+    await page.getByRole("button", { name: "Next" }).click();
+  }
+  await castle(page);
+  await page.getByRole("button", { name: "Grown-ups" }).click();
+  await page.getByRole("button", { name: "See progress and times" }).click();
+  await expect(page.getByRole("heading", { name: "Example Game" })).toBeVisible();
+  await expect(page.getByText("Right first time").first()).toBeVisible();
+});

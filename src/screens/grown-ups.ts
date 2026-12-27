@@ -1,4 +1,5 @@
 import type { App } from "../app";
+import { version } from "../../package.json";
 import { download, localDate } from "../core/download";
 import { MAX_SAVE_BYTES, type Save } from "../core/save";
 import { castleScene } from "./castle-scene";
@@ -22,7 +23,7 @@ export function showGrownUps(app: App): void {
           <input type="file" accept=".json,application/json" aria-label="Save file" hidden/>
         </div>
         <p class="message" role="status"></p>
-        <p class="small">The file holds the princess’s name, her look, progress in each game and recent answer times, so choose a nickname, not a real name. Nothing is sent over the internet. Safari can clear progress after about a week without a visit, so keep a file too.</p>
+        <p class="small">The file holds the princess’s name, her look, progress in each game and recent answer times, so choose a nickname, not a real name. Nothing is sent over the internet. Safari can clear progress after about a week without a visit, so keep a file too. Version ${version}.</p>
         <div class="row">
           <button class="quiet-button" type="button" data-go="back">Back</button>
           ${save ? `<button class="quiet-button" type="button" data-go="progress">See progress and times</button>` : ""}
