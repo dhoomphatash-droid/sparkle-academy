@@ -33,7 +33,7 @@ function play(count: number, knows: (q: Question, random: () => number) => boole
     const question = nextQuestion(practice, random);
     const right = knows(question, random);
     asked.push({ ...question, right });
-    practice = recordAnswer(practice, question, right);
+    practice = recordAnswer(practice, question, right ? "right" : "missed");
   }
   return { practice, asked };
 }
@@ -98,7 +98,7 @@ describe("choices", () => {
 describe("practice", () => {
   test("warm-up tables come first, without the picture or the baby steps", () => {
     const { asked } = play(20, () => true);
-    expect(asked.every((q) => [2, 5, 10].includes(q.columns) && ["remember", "missing"].includes(q.step))).toBe(true);
+    expect(asked.every((q) => [2, 5, 10].includes(q.columns) && ["remember", "missing", "prove"].includes(q.step))).toBe(true);
     expect(asked.slice(0, 10).every((q) => q.rows >= 3)).toBe(true);
   });
 
@@ -109,17 +109,20 @@ describe("practice", () => {
     expect(firsts.filter((q) => q.step === "see")).toHaveLength(2);
     expect(firsts.filter((q) => q.step === "count")).toHaveLength(8);
     const { rows } = fours[0]!;
-    expect(asked.filter(is(rows, 4)).slice(0, 3).map((q) => q.step)).toEqual(["see", "count", "remember"]);
+    expect(asked.filter(is(rows, 4)).slice(0, 4).map((q) => q.step)).toEqual(["see", "count", "remember", "prove"]);
   });
 
   test("missing-number puzzles begin once some facts are known, and are the same if reopened", () => {
-    expect(play(9, () => true).asked.slice(0, 8).every((q) => q.step === "remember")).toBe(true);
-    const { asked, practice } = play(60, () => true);
+    expect(play(9, () => true).asked.slice(0, 8).every((q) => q.step !== "missing")).toBe(true);
+    const { asked } = play(60, () => true);
     const puzzles = asked.filter((q) => q.step === "missing");
     expect(puzzles.length).toBeGreaterThanOrEqual(5);
     expect(puzzles.every((q) => q.answer === q.rows && q.total === q.rows * q.columns)).toBe(true);
-    const next = nextQuestion(practice, seeded(1));
-    expect(questionFor(practice, next).step).toBe(next.step);
+    for (let n = 0; n < 60; n++) {
+      const { practice } = play(n, () => true);
+      const next = nextQuestion(practice, seeded(1));
+      expect(questionFor(practice, next).step).toBe(next.step);
+    }
   });
 
   test("a child who knows everything meets every fact, in teaching order", () => {
@@ -138,9 +141,48 @@ describe("practice", () => {
     expect(turns.slice(0, 4).map((i) => asked[i]!.step)).toEqual(["remember", "remember", "count", "see"]);
   });
 
-  test("a slip on a known fact keeps the challenge", () => {
-    const start: Practice = { ...newPractice(), facts: { "6x7": { level: 5, due: 0 } } };
-    expect(recordAnswer(start, { rows: 6, columns: 7 }, false).facts["6x7"]).toEqual({ level: 3, due: 4 });
+  const at = (level: number, proven?: true): Practice => ({
+    ...newPractice(),
+    facts: { "6x7": { level, due: 0, ...(proven && { proven }) } },
+  });
+  const six = { rows: 6, columns: 7 };
+
+  test("choices alone never prove a fact; the number pad does", () => {
+    const recalled = recordAnswer(at(3), six, "right");
+    expect(recalled.facts["6x7"]).toEqual({ level: 4, due: 9 });
+    expect(questionFor(recalled, six)).toMatchObject({ step: "prove", choices: [], answer: 42 });
+    expect(recordAnswer(recalled, six, "right").facts["6x7"]).toMatchObject({ level: 5, proven: true });
+  });
+
+  test("a slip on a proven fact keeps the challenge but must be proven again", () => {
+    expect(recordAnswer(at(5, true), six, "missed").facts["6x7"]).toEqual({ level: 3, due: 4 });
+  });
+
+  test("failing the proof brings back some help", () => {
+    expect(recordAnswer(at(4), six, "missed").facts["6x7"]).toEqual({ level: 2, due: 4 });
+  });
+
+  test("asking for help brings practice, and isn't counted as a miss", () => {
+    const helped = recordAnswer({ ...at(5, true), missesInARow: 2 }, six, "helped");
+    expect(helped).toMatchObject({ missesInARow: 0, facts: { "6x7": { level: 2, due: 4 } } });
+  });
+
+  test("someone who only guesses proves almost nothing, and someone who knows proves nearly everything", () => {
+    const proven = (practice: Practice) => tableProgress(practice).reduce((sum, t) => sum + t.proven, 0);
+    let guessed = 0;
+    for (let seed = 1; seed <= 50; seed++) {
+      const guess = (q: Question, random: () => number) => random() < (q.choices.length ? 1 / q.choices.length : 0.02);
+      guessed += proven(play(100, guess, seed).practice);
+    }
+    expect(guessed / 50).toBeLessThan(1);
+    expect(proven(play(100, () => true).practice)).toBeGreaterThan(30);
+  });
+
+  test("facts recalled before the number pad existed are checked soon, mixed with new ones", () => {
+    const facts = Object.fromEntries(factsIn(2).map(({ rows }) => [`${rows}x2`, { level: 5, due: 160 }]));
+    const { asked } = play(24, () => true, 1, { answered: 100, missesInARow: 0, last: null, facts });
+    expect(asked.filter((q) => q.columns === 2 && q.step === "prove").length).toBeGreaterThanOrEqual(7);
+    expect(asked.filter((q) => q.columns !== 2).length).toBeGreaterThanOrEqual(8);
   });
 
   test("children who slip on 3 in 10 easy sums still get big sums and few pictures", () => {
@@ -154,7 +196,7 @@ describe("practice", () => {
         const question = nextQuestion(practice, random, [2, 5, 10]);
         if (question.step === "see" || question.step === "count") pictures += 1;
         if (question.total > 20) big += 1;
-        practice = recordAnswer(practice, question, random() > 0.3);
+        practice = recordAnswer(practice, question, random() > 0.3 ? "right" : "missed");
       }
     }
     // The first version managed 39% pictures and 14% big sums, which a real child found too easy.
@@ -187,9 +229,9 @@ describe("practice", () => {
   test("after three misses running, the next question is one she knows", () => {
     let { practice } = play(10, () => true);
     const known = new Set(Object.keys(practice.facts));
-    practice = recordAnswer(practice, { rows: 6, columns: 3 }, false);
-    practice = recordAnswer(practice, { rows: 7, columns: 3 }, false);
-    practice = recordAnswer(practice, { rows: 8, columns: 3 }, false);
+    practice = recordAnswer(practice, { rows: 6, columns: 3 }, "missed");
+    practice = recordAnswer(practice, { rows: 7, columns: 3 }, "missed");
+    practice = recordAnswer(practice, { rows: 8, columns: 3 }, "missed");
     for (let seed = 0; seed < 20; seed++) {
       const q = nextQuestion(practice, seeded(seed));
       expect(known.has(`${q.rows}x${q.columns}`)).toBe(true);
@@ -218,14 +260,14 @@ describe("practice", () => {
     for (let i = 0; i < 100; i++) {
       const q = nextQuestion(practice, random, [3]);
       expect(q.columns).toBe(3);
-      practice = recordAnswer(practice, q, i % 3 > 0);
+      practice = recordAnswer(practice, q, i % 3 > 0 ? "right" : "missed");
     }
     expect(() => nextQuestion(practice, random, [])).toThrow();
   });
 
   test("recording an answer leaves the earlier practice unchanged", () => {
     const before = newPractice();
-    recordAnswer(before, { rows: 1, columns: 2 }, true);
+    recordAnswer(before, { rows: 1, columns: 2 }, "right");
     expect(before).toEqual(newPractice());
   });
 });

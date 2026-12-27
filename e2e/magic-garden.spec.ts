@@ -23,6 +23,17 @@ async function solve(page: Page) {
   const [a, b] = text.match(/\d+/g)!.map(Number) as [number, number];
   return text.trim().startsWith("?") ? { answer: b / a, total: b } : { answer: a * b, total: a * b };
 }
+const type = async (page: Page, n: number) => {
+  for (const digit of String(n)) await page.locator(`.pad [data-key="${digit}"]`).click();
+  await page.locator(".pad .ok").click();
+};
+/** Answers the sum on screen, by choosing or on the number pad. */
+async function answerIt(page: Page) {
+  const { answer, total } = await solve(page);
+  if (await page.locator(".pad").count()) await type(page, answer);
+  else await choice(page, answer).click();
+  return total;
+}
 const totals = (page: Page) => page.locator(".plot text").allTextContents();
 const savedFact = (page: Page, key: string) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem("sparkle-academy-save")!).games["magic-garden"].practice.facts[k], key);
@@ -60,7 +71,7 @@ test("count it: running totals stop before the answer", async ({ page }) => {
 });
 
 test("remember it: a wrong answer shows the picture and allows another try", async ({ page }) => {
-  await openAt(page, 3, 4, 4);
+  await openAt(page, 3, 4, 3);
   await expect(page.locator(".plot")).toHaveCount(0);
   await wrongChoice(page, 12).click();
   expect(await totals(page)).toEqual(["4", "8", "?"]);
@@ -68,14 +79,14 @@ test("remember it: a wrong answer shows the picture and allows another try", asy
   expect(await totals(page)).toEqual(["4", "8", "12"]);
   await choice(page, 12).click();
   await expect(page.getByRole("button", { name: "Next" })).toBeVisible();
-  // Reached on a later try, so it comes back soon, but one slip doesn't bring back the picture.
-  expect(await savedFact(page, "3x4")).toMatchObject({ level: 3 });
+  // Reached on a later try, so it goes back for more practice.
+  expect(await savedFact(page, "3x4")).toMatchObject({ level: 2 });
 });
 
 test("missing number: a wrong answer shows the rows to count, and the total is grown", async ({ page }) => {
-  const facts = Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9].map((rows) => [`${rows}x5`, { level: 5, due: 0 }]));
+  const facts = Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9].map((rows) => [`${rows}x5`, { level: 5, due: 0, proven: true }]));
   const practice = { answered: 20, missesInARow: 0, last: null, facts };
-  await openAt(page, 7, 5, 1, { practice }, "? × 5 = 35");
+  await openAt(page, 7, 5, 3, { practice }, "? × 5 = 35");
   await expect(page.getByRole("status")).toHaveText("How many rows of 5 make 35?");
   await expect(page.locator(".choice")).toHaveCount(4);
   await wrongChoice(page, 7).click();
@@ -90,7 +101,7 @@ test("missing number: a wrong answer shows the rows to count, and the total is g
 for (const [width, height, done] of [[1366, 650, 2], [800, 600, 2], [800, 600, 3]] as const) {
   test(`four ${done % 2 ? "balloons" : "choices"} and Next fit a ${width}x${height} window`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await openAt(page, 10, 10, 4, { done });
+    await openAt(page, 10, 10, 3, { done });
     await choice(page, 100).click();
     const buttons = await page.locator(".choice, .onward button").all();
     expect(buttons).toHaveLength(5);
@@ -101,13 +112,13 @@ for (const [width, height, done] of [[1366, 650, 2], [800, 600, 2], [800, 600, 3
 }
 
 test("closing after a miss returns to the same question and still counts the miss", async ({ page }) => {
-  await openAt(page, 6, 7, 5);
+  await openAt(page, 6, 7, 3);
   await wrongChoice(page, 42).click();
   await page.reload();
   await page.getByRole("button", { name: "Play" }).click();
   await expect(page.locator(".sum")).toHaveText("6 × 7 = ?");
   await choice(page, 42).click();
-  expect(await savedFact(page, "6x7")).toMatchObject({ level: 3 });
+  expect(await savedFact(page, "6x7")).toMatchObject({ level: 2 });
 });
 
 test("quick extra clicks can't answer or skip a question", async ({ page }) => {
@@ -135,9 +146,7 @@ test("a new player grows a whole garden, then starts another", async ({ page }) 
   let flowers = 0;
   for (let i = 0; i < 10; i++) {
     await expect(page.getByRole("img", { name: `${i} of 10 done` })).toBeVisible();
-    const { answer, total } = await solve(page);
-    flowers += total;
-    await choice(page, answer).click();
+    flowers += await answerIt(page);
     shows.add((await page.locator(".party").getAttribute("data-kind"))!);
     await page.getByRole("button", { name: "Next" }).click();
     if (i === 2 || i === 6) {
@@ -170,7 +179,7 @@ for (const [width, height] of [[1920, 1080], [1366, 650], [1024, 768], [800, 600
 }
 
 test("a hidden visitor waits, even if the game closes first", async ({ page }) => {
-  await openAt(page, 3, 4, 4, { done: 6, friends: ["starlight"] });
+  await openAt(page, 3, 4, 3, { done: 6, friends: ["starlight"] });
   await choice(page, 12).click();
   await page.reload();
   await page.getByRole("button", { name: "Play" }).click();
@@ -182,9 +191,9 @@ test("a hidden visitor waits, even if the game closes first", async ({ page }) =
 });
 
 test("three right in a row earns big fireworks, and celebrations never block play", async ({ page }) => {
-  await openAt(page, 3, 4, 4, { done: 3 });
+  await openAt(page, 3, 4, 3, { done: 3 });
   for (let i = 0; i < 3; i++) {
-    await choice(page, (await solve(page)).answer).click();
+    await answerIt(page);
     if (i === 2) {
       await expect(page.getByRole("status")).toContainText("Wow, 3 in a row!");
       await expect(page.locator(".party")).toHaveAttribute("data-kind", "fireworks");
@@ -197,7 +206,7 @@ test("three right in a row earns big fireworks, and celebrations never block pla
 
 test("with reduced motion, celebrations stay still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await openAt(page, 3, 4, 4);
+  await openAt(page, 3, 4, 3);
   await choice(page, 12).click();
   await expect(page.locator(".thumb.still")).toBeVisible();
   await expect(page.locator(".piece")).toHaveCount(0);
@@ -205,7 +214,7 @@ test("with reduced motion, celebrations stay still", async ({ page }) => {
 });
 
 test("sound can be turned off, and stays off", async ({ page }) => {
-  await openAt(page, 3, 4, 4);
+  await openAt(page, 3, 4, 3);
   await page.getByRole("button", { name: "Sound is on" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Play" }).click();
@@ -217,7 +226,7 @@ for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) 
     await page.setViewportSize({ width, height });
     const fits = (selector: string) => expect(page.locator(selector).last()).toBeInViewport({ ratio: 0.99 });
     const friends = ["starlight", "clover", "ruby", "dewdrop"];
-    await openAt(page, 3, 4, 4, { done: 6, friends });
+    await openAt(page, 3, 4, 3, { done: 6, friends });
     await choice(page, 12).click();
     await page.getByRole("button", { name: "Next" }).click();
     await fits("h2");
@@ -242,18 +251,18 @@ for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) 
 }
 
 test("a garden chosen by mistake can be changed without losing flowers", async ({ page }) => {
-  await openAt(page, 3, 4, 4, { done: 4, flowers: 50, level: 1 });
+  await openAt(page, 3, 4, 3, { done: 4, flowers: 50, level: 1 });
   await wrongChoice(page, 12).click();
   await page.getByRole("button", { name: "Change garden" }).click();
   await expect(page.getByRole("heading", { name: "Pick a garden. You keep your flowers!" })).toBeVisible();
-  expect(await savedFact(page, "3x4")).toMatchObject({ level: 3 });
+  expect(await savedFact(page, "3x4")).toMatchObject({ level: 2 });
   // Closing the game here comes back to the choice.
   await page.reload();
   await page.getByRole("button", { name: "Play" }).click();
   await page.getByRole("button", { name: /^Rose Garden/ }).click();
   await expect(page.getByRole("img", { name: "4 of 10 done" })).toBeVisible();
   await expect(page.locator(".garden.level-0")).toBeVisible();
-  await choice(page, (await solve(page)).answer).click();
+  await answerIt(page);
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem("sparkle-academy-save")!).games["magic-garden"]),
   ).toMatchObject({ done: 5, level: 0 });
@@ -285,16 +294,92 @@ for (const [width, height] of [[1366, 650], [800, 600]] as const) {
 
 test("a closed garden says what opens it, and so does the finish screen", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 600 });
-  // The third fact known opens nothing yet: five are needed.
-  const facts = { "3x4": { level: 3, due: 0 }, "2x3": { level: 4, due: 90 }, "3x3": { level: 4, due: 90 } };
+  const star = { level: 5, due: 90, proven: true };
+  const facts = { "3x4": { level: 4, due: 0 }, "2x3": star, "3x3": star };
   const practice = { answered: 30, missesInARow: 0, last: null, facts };
-  await openAt(page, 3, 4, 3, { practice, level: 1, done: 9 });
-  await choice(page, 12).click();
+  await openAt(page, 3, 4, 4, { practice, level: 1, done: 9 });
+  await type(page, 12);
+  await expect(page.getByRole("status")).toContainText("You won a golden star!");
   await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByText("Remember 2 more sums to open Unicorn Glade!")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Win 2 more golden stars to open Unicorn Glade!")).toBeInViewport({ ratio: 1 });
   await expect(page.locator(".finished .big-button")).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Grow another garden" }).click();
-  await expect(page.locator(".level").nth(2)).toContainText(/Remember 5 sums in Butterfly Meadow\s+3 of 5/);
+  await expect(page.locator(".level").nth(1)).toContainText("3 of 20");
+  await expect(page.locator(".level").nth(2)).toContainText(/Win 5 golden stars in Butterfly Meadow\s+3 of 5/);
   await expect(page.locator(".level").nth(3)).toContainText("Open Unicorn Glade first");
   await expect(page.locator(".friend-count")).toBeInViewport({ ratio: 1 });
 });
+
+test("number pad: rub out, keys, a wrong answer, then the right one", async ({ page }) => {
+  await openAt(page, 3, 4, 4);
+  await expect(page.getByRole("status")).toHaveText("For a golden star: how much is 3 rows of 4?");
+  await expect(page.locator(".choice")).toHaveCount(0);
+  await page.locator('.pad [data-key="1"]').click();
+  await page.locator('.pad [data-key="5"]').click();
+  await expect(page.locator(".sum")).toHaveText("3 × 4 = 15");
+  await page.getByRole("button", { name: "Rub out" }).click();
+  await page.keyboard.press("4");
+  await expect(page.locator(".sum")).toHaveText("3 × 4 = 14");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".sum")).toHaveText("3 × 4 = ?");
+  expect(await totals(page)).toEqual(["4", "8", "?"]);
+  // Everything waits while she looks at the rows.
+  await expect(page.locator(".pad .ok")).toBeDisabled();
+  await page.keyboard.press("9");
+  await expect(page.locator(".sum")).toHaveText("3 × 4 = ?");
+  await type(page, 12);
+  await expect(page.getByRole("status")).toContainText("You kept trying!");
+  await expect(page.locator(".pad button")).toHaveCount(0);
+  expect(await savedFact(page, "3x4")).toEqual({ level: 2, due: expect.any(Number) });
+});
+
+test("a double click on OK doesn't skip the celebration", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await openAt(page, 3, 4, 4);
+  await page.locator('.pad [data-key="1"]').click();
+  await page.locator('.pad [data-key="2"]').click();
+  await page.locator(".pad .ok").dblclick();
+  await expect(page.locator(".sum")).toHaveText("3 × 4 = 12");
+  await expect(page.getByRole("button", { name: "Next" })).toBeEnabled();
+});
+
+test("Show me gives the rows, keeps the flower and isn't a miss, even after closing", async ({ page }) => {
+  await openAt(page, 3, 4, 3, { done: 2 });
+  await page.getByRole("button", { name: "Show me" }).click();
+  expect(await totals(page)).toEqual(["4", "8", "12"]);
+  await page.reload();
+  await page.getByRole("button", { name: "Play" }).click();
+  await choice(page, 12).click();
+  await expect(page.getByRole("status")).toContainText("Asking is clever!");
+  await expect(page.getByRole("button", { name: "Show me" })).toHaveCount(0);
+  const garden = await page.evaluate(() => JSON.parse(localStorage.getItem("sparkle-academy-save")!).games["magic-garden"]);
+  expect(garden).toMatchObject({ done: 3, practice: { missesInARow: 0, facts: { "3x4": { level: 2 } } } });
+  expect(garden.history.at(-1)).toMatchObject({ firstTime: false, helped: true });
+});
+
+test("after a wrong choice, the others wait, and a very quick one is noted for parents", async ({ page }) => {
+  await openAt(page, 3, 4, 3);
+  await wrongChoice(page, 12).click();
+  await expect(page.locator(".choice:enabled")).toHaveCount(0);
+  await expect(page.locator(".choice:enabled")).toHaveCount(3);
+  await choice(page, 12).click();
+  const history = await page.evaluate(() => JSON.parse(localStorage.getItem("sparkle-academy-save")!).games["magic-garden"].history);
+  expect(history.at(-1)).toMatchObject({ rushed: true });
+});
+
+for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) {
+  test(`the number pad fits a ${width}x${height} window, with and without the picture`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openAt(page, 10, 10, 4);
+    const fits = async () => {
+      for (const part of await page.locator(".pad button, .change, .sum, .speech").all()) {
+        await expect(part).toBeInViewport({ ratio: 0.99 });
+      }
+    };
+    await fits();
+    await expect(page.locator(".help")).toBeInViewport({ ratio: 1 });
+    await type(page, 90);
+    await expect(page.locator(".plot")).toBeInViewport({ ratio: 0.99 });
+    await fits();
+  });
+}

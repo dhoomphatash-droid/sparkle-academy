@@ -41,8 +41,8 @@ test("damaged entries are left out and good ones kept", () => {
 });
 
 test("the spreadsheet has one line per answer", () => {
-  expect(toCsv([answer(3, 4, 6.25, false)])).toBe(
-    "Date,Time,Question,Step,Seconds,Right first time\r\n2026-12-27,09:05,3 x 4,remember,6.3,no\r\n",
+  expect(toCsv([{ ...answer(3, 4, 6.25, false), rushed: true }])).toBe(
+    "Date,Time,Question,Step,Seconds,Right first time,Asked for help,Quick guess\r\n2026-12-27,09:05,3 x 4,remember,6.3,no,no,yes\r\n",
   );
 });
 
@@ -59,4 +59,17 @@ test("patterns are pointed out only once there are enough answers", () => {
 
 test("times read naturally", () => {
   expect([4.4, 59.7, 60, 95].map(duration)).toEqual(["4 s", "1 min", "1 min", "1 min 35 s"]);
+});
+
+test("quick guesses and number pad results are pointed out", () => {
+  const guesses = [1, 2, 3, 4].map((): Answer => ({ ...answer(2, 5, 4, false), rushed: true }));
+  const pad = [1, 2, 3, 4, 5, 6].map((n): Answer => ({ ...answer(3, 5, 6, n > 3), step: "prove" }));
+  const text = insights([...guesses, ...pad]);
+  expect(text).toContain("4 of 7 misses were within 2.5 seconds, which often means a guess.");
+  expect(text).toContain("On the number pad, with no choices: 50% right first time.");
+});
+
+test("help and quick guesses survive a save, and nonsense there is ignored", () => {
+  const helped: Answer = { ...answer(2, 5, 3, false), helped: true };
+  expect(readHistory([helped, { ...answer(2, 5, 3), rushed: "yes" }])).toEqual([helped, answer(2, 5, 3)]);
 });

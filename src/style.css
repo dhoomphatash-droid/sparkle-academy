@@ -307,6 +307,8 @@ dialog p { margin: 12px 0 24px; }
 /* Level with the sum, far from the answers and Next. */
 .change { position: absolute; top: 112px; left: 24px; min-height: 48px; padding: 4px 18px; font-size: 20px; }
 
+.help { position: absolute; top: 112px; right: 24px; min-height: 48px; padding: 4px 18px; font-size: 20px; }
+
 .guide { width: 100%; display: flex; align-items: center; gap: 12px; }
 .guide > svg { flex: none; width: 100px; overflow: visible; }
 
@@ -378,8 +380,16 @@ dialog p { margin: 12px 0 24px; }
 .level:disabled:active { transform: none; }
 .tables { width: 100%; min-height: 2.2em; font-size: 18px; }
 .toward { display: block; width: 80%; height: 14px; margin: 6px auto 2px; border-radius: 7px; background: #fff; }
-.toward rect { fill: var(--rose); }
-.grown { width: 100%; font-size: 24px; color: var(--rose-deep); }
+.toward rect { fill: #d99a00; }
+.grown { width: 100%; font-size: 22px; }
+.grown::before { content: "★ "; color: #b87f00; font-size: 26px; }
+
+/* Number pad: one row, so the flowers still fit above it in a small window */
+.pad { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; }
+.pad .big-button { min-width: 0; width: min(78px, 6.3vw); min-height: 72px; padding: 0; border-radius: 18px; font-size: 32px; }
+.pad .ok { width: min(100px, 8vw); background: #1f7a50; box-shadow: 0 8px 0 #14543a; }
+.pad .rub { background: #7a4cc4; box-shadow: 0 8px 0 #523087; }
+.pad button:disabled { background: #a9b8ad; box-shadow: none; color: #3d4a42; cursor: default; }
 
 .friends { display: grid; grid-template-columns: repeat(8, min(84px, 9vh)); gap: 8px; }
 .friend { aspect-ratio: 1; border-radius: 50%; background: #a5d8e6; }
@@ -430,7 +440,7 @@ dialog p { margin: 12px 0 24px; }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .progress .chip { min-height: 48px; font-size: 20px; }
 
-.tiles { width: 100%; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.tiles { width: 100%; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .tiles div { padding: 12px 8px; border-radius: 20px; background: #ffe3ec; }
 .tiles dt { font-size: 18px; }
 .tiles dd { margin: 0; font-size: 36px; font-weight: 800; line-height: 1.1; }

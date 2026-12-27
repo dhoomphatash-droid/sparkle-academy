@@ -19,32 +19,23 @@ export function earlierTables(index: number): number[] {
   return LEVELS.slice(0, index).flatMap((level) => level.tables);
 }
 
-/** How many of a garden's sums are known, and how many it has. */
-function count(practice: Practice, index: number): { known: number; total: number } {
+/** Golden stars in a garden: one for each sum proven on the number pad. */
+export function stars(practice: Practice, index: number): { won: number; total: number } {
   const tables = tableProgress(practice).filter(({ table }) => LEVELS[index]!.tables.includes(table));
-  const sum = (key: "known" | "total") => tables.reduce((total, table) => total + table[key], 0);
-  return { known: sum("known"), total: sum("total") };
-}
-
-/** How much of a garden's tables is known, from 0 to 1. */
-export function known(practice: Practice, index: number): number {
-  const { known, total } = count(practice, index);
-  return known / total;
-}
-
-/** How much of a garden must be known to open the next one. */
-const OPENS_NEXT = 0.25;
-
-/** Sums to remember in the garden before this one, to open it. The first two gardens need none. */
-export function toOpen(practice: Practice, index: number): { done: number; needed: number } {
-  if (index < 2) return { done: 0, needed: 0 };
-  const { known, total } = count(practice, index - 1);
-  const needed = Math.ceil(total * OPENS_NEXT);
-  return { done: Math.min(known, needed), needed };
+  return {
+    won: tables.reduce((sum, table) => sum + table.proven, 0),
+    total: tables.reduce((sum, table) => sum + table.total, 0),
+  };
 }
 
 /** The first two gardens are always open, so there is a real choice from the start. */
-export function isOpen(practice: Practice, index: number): boolean {
-  const { done, needed } = toOpen(practice, index);
-  return done >= needed;
+export const OPEN_AT_FIRST = 2;
+/** Golden stars that open the next garden. */
+export const STARS_TO_OPEN = 5;
+
+/** How many gardens are open. Once open, a garden never closes, even if stars are lost. */
+export function gardensOpen(practice: Practice, already: number): number {
+  let open = already;
+  while (open < LEVELS.length && stars(practice, open - 1).won >= STARS_TO_OPEN) open += 1;
+  return open;
 }

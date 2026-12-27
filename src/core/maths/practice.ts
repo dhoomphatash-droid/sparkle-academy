@@ -3,15 +3,20 @@ import { FACTS_IN_ORDER, type Fact, type Random, TABLES, WARM_UP_TABLES, answerT
 
 /**
  * See it (build the rows), count it (skip count), then remember it (quick
- * recall). "missing" is a puzzle on a fact she may know: ? × 5 = 35.
+ * recall with choices). "prove" is recall on a number pad with no choices, so
+ * a guess can't pass. "missing" is a puzzle: ? × 5 = 35.
  */
-export type Step = "see" | "count" | "remember" | "missing";
+export type Step = "see" | "count" | "remember" | "missing" | "prove";
+
+/** How a question went. "helped" means she asked to be shown, which is never a miss. */
+export type Result = "right" | "missed" | "helped";
 
 export interface Question extends Fact {
   /** What to choose: the total, or the number of rows for "missing". */
   answer: number;
   total: number;
   step: Step;
+  /** Empty for "prove". */
   choices: number[];
 }
 
@@ -20,6 +25,8 @@ interface FactRecord {
   level: number;
   /** Ask again once this many questions have been answered. */
   due: number;
+  /** Answered right first time on the number pad, and not missed since. */
+  proven?: true;
 }
 
 /** What a game keeps in its progress. Plain data, so it can go straight into a save. */
@@ -33,14 +40,17 @@ export interface Practice {
 
 const COUNT_LEVEL = 2;
 const REMEMBER_LEVEL = 3;
-/** A fact counts as known once it has been recalled correctly at least once. */
+/** Recalled from choices at least once. That may have been luck, so it still has to be proven. */
 const KNOWN_LEVEL = 4;
-/** Right first time, on a warm-up fact never asked before. */
-const ALREADY_KNEW_LEVEL = 5;
+const PROVEN_LEVEL = 5;
 const MAX_LEVEL = 6;
 /** Questions to wait before asking again after a right answer, by level. */
 const WAIT = [0, 3, 5, 10, 25, 60, 120] as const;
 const WAIT_AFTER_MISS = 3;
+/** Long enough that a proof isn't just remembering the last answer. */
+const WAIT_TO_PROVE = 8;
+/** New warm-up facts go straight to the number pad once this many facts are proven. */
+const PROVEN_BEFORE_STRAIGHT_IN = 3;
 /** New facts wait while this many are still being learned. */
 const MAX_LEARNING = 4;
 /** After this many misses running, the next question is one the player knows well. */
@@ -79,6 +89,7 @@ export function questionFor(practice: Practice, fact: Fact, random: Random = Mat
   const step = stepFor(practice, fact);
   const total = answerTo(fact);
   if (step === "missing") return { ...fact, step, total, answer: fact.rows, choices: rowChoicesFor(fact, random) };
+  if (step === "prove") return { ...fact, step, total, answer: total, choices: [] };
   // Recall gets a fourth choice, so guessing works less often.
   return { ...fact, step, total, answer: total, choices: choicesFor(fact, random, step === "remember" ? 4 : 3) };
 }
@@ -91,38 +102,43 @@ export function isFact(fact: Fact): boolean {
 /**
  * Records an answer. Pass whether the first try was right: getting there on a
  * second try, after seeing the picture, still means the fact needs practice.
- * One miss on a fact she knows is treated as a slip: it returns soon, but
- * without the picture. Only another miss brings the help back.
+ * One miss on a proven or new warm-up fact is treated as a slip: it returns
+ * soon, but without the picture. Any other miss brings some help back.
  */
-export function recordAnswer(practice: Practice, fact: Fact, rightFirstTime: boolean): Practice {
+export function recordAnswer(practice: Practice, fact: Fact, result: Result): Practice {
   const key = keyOf(fact);
-  const before = practice.facts[key]?.level;
+  const record = practice.facts[key];
+  const was = record?.level ?? startingLevel(practice, fact);
+  const warmUp = WARM_UP_TABLES.includes(fact.columns);
   const answered = practice.answered + 1;
-  let level: number;
-  if (rightFirstTime) {
-    const warmUp = WARM_UP_TABLES.includes(fact.columns);
-    if (before === undefined && warmUp) level = ALREADY_KNEW_LEVEL;
-    else level = Math.min(MAX_LEVEL, (before ?? startingLevel(practice, fact)) + 1);
+  let next: FactRecord;
+
+  if (result === "right") {
+    const proven = record?.proven || stepFor(practice, fact) === "prove";
+    let level = Math.min(MAX_LEVEL, was + 1);
     // Warm-up tables don't need every step again after a miss.
     if (warmUp) level = Math.max(level, REMEMBER_LEVEL);
+    if (proven) next = { level: Math.max(level, PROVEN_LEVEL), due: 0, proven: true };
+    // Choices alone never get past "known": a guess is right one time in four.
+    else next = { level: Math.min(level, KNOWN_LEVEL), due: 0 };
+    next.due = answered + (next.level === KNOWN_LEVEL ? WAIT_TO_PROVE : WAIT[next.level]!);
   } else {
-    const was = before ?? startingLevel(practice, fact);
-    const slip = was >= KNOWN_LEVEL || (before === undefined && was === REMEMBER_LEVEL);
-    level = slip ? REMEMBER_LEVEL : was === REMEMBER_LEVEL ? COUNT_LEVEL : 1;
+    const slip = result === "missed" && (record ? record.proven === true : warmUp);
+    next = { level: slip ? REMEMBER_LEVEL : was >= REMEMBER_LEVEL ? COUNT_LEVEL : 1, due: answered + WAIT_AFTER_MISS };
   }
 
   return {
     answered,
-    missesInARow: rightFirstTime ? 0 : practice.missesInARow + 1,
+    missesInARow: result === "missed" ? practice.missesInARow + 1 : 0,
     last: key,
-    facts: { ...practice.facts, [key]: { level, due: answered + (rightFirstTime ? WAIT[level]! : WAIT_AFTER_MISS) } },
+    facts: { ...practice.facts, [key]: next },
   };
 }
 
 export interface TableProgress {
   table: number;
   met: number;
-  known: number;
+  proven: number;
   total: number;
 }
 
@@ -130,11 +146,11 @@ export interface TableProgress {
 export function tableProgress(practice: Practice): TableProgress[] {
   return TABLES.map((table) => {
     const facts = factsIn(table);
-    const levels = facts.map((fact) => practice.facts[keyOf(fact)]?.level ?? 0);
+    const records = facts.flatMap((fact) => practice.facts[keyOf(fact)] ?? []);
     return {
       table,
-      met: levels.filter((level) => level > 0).length,
-      known: levels.filter((level) => level >= KNOWN_LEVEL).length,
+      met: records.length,
+      proven: records.filter((record) => record.proven).length,
       total: facts.length,
     };
   });
@@ -153,7 +169,8 @@ export function readPractice(raw: unknown): Practice | undefined {
     if (!isRecord(record) || !isCount(record.level) || !isCount(record.due)) return undefined;
     if (record.level < 1 || record.level > MAX_LEVEL) return undefined;
     // An edited file could otherwise postpone a fact for ever.
-    facts[key] = { level: record.level, due: Math.min(record.due, answered + WAIT[record.level]!) };
+    const due = Math.min(record.due, answered + WAIT[record.level]!);
+    facts[key] = { level: record.level, due, ...(record.proven === true && record.level >= PROVEN_LEVEL && { proven: true }) };
   }
   return { answered, missesInARow, last: typeof last === "string" && FACTS.has(last) ? last : null, facts };
 }
@@ -185,6 +202,11 @@ function chooseFact(
   const due = lookBack ?? mostDue(practice, met);
   if (due) return due;
 
+  // Saves from before the number pad hold facts put off for a long time after a possible guess.
+  // Every other turn proves one of those, mixed in with new facts.
+  const unchecked = met.filter((entry) => !entry.proven && entry.due > practice.answered + WAIT_TO_PROVE);
+  if (unchecked.length > 0 && practice.answered % 2 === 0) return pick(unchecked, random).fact;
+
   const learning = own.filter((fact) => (practice.facts[keyOf(fact)]?.level ?? KNOWN_LEVEL) < REMEMBER_LEVEL);
   // The next few in teaching order, so questions don't march up the table.
   if (unmet.length > 0 && learning.length < MAX_LEARNING) return pick(unmet.slice(0, 3), random);
@@ -215,16 +237,16 @@ function mostDue(practice: Practice, met: readonly Met[]): Fact | undefined {
 function stepFor(practice: Practice, fact: Fact): Step {
   const record = practice.facts[keyOf(fact)];
   const level = record?.level ?? startingLevel(practice, fact);
-  if (
-    (record ? level >= KNOWN_LEVEL : level === REMEMBER_LEVEL) &&
-    fact.rows > 1 &&
-    practice.answered % PUZZLE_EVERY === PUZZLE_EVERY - 1 &&
-    Object.values(practice.facts).filter((other) => other.level >= KNOWN_LEVEL).length >= KNOWN_BEFORE_PUZZLES
-  ) {
-    return "missing";
-  }
-  if (level >= REMEMBER_LEVEL) return "remember";
-  return level === COUNT_LEVEL ? "count" : "see";
+  if (level === 1) return "see";
+  if (level === COUNT_LEVEL) return "count";
+
+  const records = Object.values(practice.facts);
+  const knownFacts = records.filter((other) => other.level >= KNOWN_LEVEL).length;
+  const puzzleTurn = practice.answered % PUZZLE_EVERY === PUZZLE_EVERY - 1 && knownFacts >= KNOWN_BEFORE_PUZZLES;
+  // Puzzles have choices, so they never stand in for a proof that is due.
+  if (puzzleTurn && fact.rows > 1 && (!record || record.proven)) return "missing";
+  if (level >= KNOWN_LEVEL) return "prove";
+  return !record && records.filter((other) => other.proven).length >= PROVEN_BEFORE_STRAIGHT_IN ? "prove" : "remember";
 }
 
 /** Warm-up tables begin with recall. Other tables build a couple of facts, then count. */

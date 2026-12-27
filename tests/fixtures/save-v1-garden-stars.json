@@ -1,0 +1,109 @@
+{
+  "format": "sparkle-academy-save",
+  "version": 1,
+  "savedAt": "2026-12-27T14:00:00.000Z",
+  "player": {
+    "nickname": "Bluebell",
+    "look": "luna"
+  },
+  "currentGame": "magic-garden",
+  "games": {
+    "magic-garden": {
+      "practice": {
+        "answered": 50,
+        "missesInARow": 0,
+        "last": "1x2",
+        "facts": {
+          "1x2": {
+            "level": 4,
+            "due": 28
+          },
+          "10x9": {
+            "level": 1,
+            "due": 5
+          },
+          "9x10": {
+            "level": 2,
+            "due": 7
+          },
+          "3x4": {
+            "level": 5,
+            "due": 70,
+            "proven": true
+          }
+        }
+      },
+      "done": 3,
+      "flowers": 40,
+      "allFlowers": 140,
+      "gardensFinished": 1,
+      "current": {
+        "rows": 3,
+        "columns": 4,
+        "missed": true,
+        "seconds": 6.5,
+        "helped": true,
+        "rushed": true
+      },
+      "level": 1,
+      "friends": [
+        "starlight",
+        "clover"
+      ],
+      "visitor": false,
+      "history": [
+        {
+          "rows": 1,
+          "columns": 2,
+          "step": "remember",
+          "seconds": 2.4,
+          "firstTime": true,
+          "at": 1798380000000
+        },
+        {
+          "rows": 10,
+          "columns": 9,
+          "step": "count",
+          "seconds": 31.2,
+          "firstTime": false,
+          "at": 1798380060000
+        },
+        {
+          "rows": 9,
+          "columns": 10,
+          "step": "remember",
+          "seconds": 8,
+          "firstTime": true,
+          "at": 1798380120000
+        },
+        {
+          "rows": 7,
+          "columns": 5,
+          "step": "missing",
+          "seconds": 5.1,
+          "firstTime": true,
+          "at": 1798380180000
+        },
+        {
+          "rows": 3,
+          "columns": 4,
+          "step": "prove",
+          "seconds": 4.2,
+          "firstTime": true,
+          "at": 1798380240000
+        },
+        {
+          "rows": 4,
+          "columns": 4,
+          "step": "remember",
+          "seconds": 1.2,
+          "firstTime": false,
+          "at": 1798380300000,
+          "rushed": true
+        }
+      ],
+      "golden": 4,
+      "gardens": 3
+    }
+  }
+}
