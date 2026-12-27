@@ -10,7 +10,7 @@ The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-aca
 - [x] **2. Browser version:** automatic publishing, offline play, tests in the Chrome, Safari and Firefox engines
 - [x] **3. Home screen and saving:** game menu, player profile, automatic saving, save file (see below), game registry
 - [x] **4. Maths engine:** question selection, answer choices, adaptive practice, tests
-- [ ] **5. Magic Garden, part 1:** one playable level
+- [x] **5. Magic Garden, part 1:** one playable level
 - [ ] **6. Magic Garden, part 2:** all levels, rewards, fairies and unicorns, sound (split if large)
 - [ ] **7. Release:** parent progress page, "how to add a game" guide, version 1.0
 
@@ -64,3 +64,10 @@ Missed facts come back more often.
 - 2, 5 and 10 start as quick recall. A miss sends the fact back to the picture. Other tables always start with the picture.
 - Missed facts return after 3 questions; known ones after 25, then 60, then 120. After two misses running, the next question is an easy one.
 - In a simulation of 200 children who mostly know 2, 5 and 10, about 88% of the first 300 answers were right, and the 3 times table began around question 59. Real play may need the numbers at the top of `practice.ts` adjusted.
+
+### Session 5
+- Magic Garden is playable: gardens of 10 questions, chosen by the maths engine from every table. Session 6 adds levels, rewards, unicorns and sound.
+- `progress.ts` is the saved data, `plot.ts` draws the rows, `play.ts` runs the game. `allFlowers` and `gardensFinished` are saved but not shown yet, ready for rewards.
+- The question on screen is saved with whether it was missed, so closing the game can't skip it or hide a miss.
+- "Plant a row" and "Next" stay away from the answers, so quick extra clicks can't choose one. Keep it that way.
+- Still to learn from a real child: is ten questions the right length, is the wording clear, and is the pace right?

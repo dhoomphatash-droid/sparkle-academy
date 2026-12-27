@@ -1,4 +1,4 @@
-import type { PlayableGame } from "../../core/game";
+import type { Game, PlayableGame } from "../../core/game";
 
 interface StarProgress {
   stars: number;
@@ -31,7 +31,14 @@ function starCounter(id: string, title: string, colour: string): PlayableGame<St
 }
 
 // Marked pure so the published build can drop this file entirely.
-export const testGames = [
+export const testGames: PlayableGame[] = [
   /* @__PURE__ */ starCounter("test-one", "Test Game One", "#a77be0"),
   /* @__PURE__ */ starCounter("test-two", "Test Game Two", "#ffd36b"),
 ];
+
+export const sleepingTestGame: Game = {
+  id: "test-sleeping",
+  title: "Sleeping Test Game",
+  comingSoon: true,
+  icon: `<svg viewBox="0 0 240 180" aria-hidden="true"><rect width="240" height="180" fill="#5fb585"/></svg>`,
+};

@@ -132,3 +132,10 @@ test("changing the princess keeps progress", async ({ page }) => {
   await open(page, "Test Game One");
   await stars(page).toHaveText("Stars: 1");
 });
+
+test("a game that isn't ready says so and doesn't open", async ({ page }) => {
+  await begin(page);
+  await open(page, "Sleeping Test Game");
+  await expect(page.getByRole("status")).toContainText("still sleeping");
+  await expect(page.getByRole("heading", { name: "Hello, Luna!" })).toBeVisible();
+});

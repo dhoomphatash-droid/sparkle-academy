@@ -289,3 +289,62 @@ dialog p { margin: 12px 0 24px; }
   from { transform: translateY(-10px); }
   to { transform: translateY(12px); }
 }
+
+/* Magic Garden */
+.garden {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: min(12px, 1.5vh);
+  padding: 0 24px min(24px, 2.5vh);
+  background: linear-gradient(#d3eef0 70px, #5fb585 70px);
+  line-height: 1.1;
+}
+
+.guide { width: 100%; display: flex; align-items: center; gap: 12px; }
+.guide > svg { flex: none; width: 100px; overflow: visible; }
+
+.speech {
+  padding: 12px 24px;
+  border-radius: 24px;
+  background: var(--cream);
+  font-size: 26px;
+}
+
+.buds { flex: none; display: flex; margin-left: auto; padding: 6px 12px; border-radius: 20px; background: #a5d8e6; }
+.buds svg { width: min(30px, 2.4vw); }
+
+.sum { font-size: min(64px, 9vh); font-weight: 800; color: #fff; -webkit-text-stroke: 0.14em #1f5c41; paint-order: stroke fill; }
+/* Nothing to look at yet, so the sum takes the middle of the screen. */
+.recall .sum { flex: 1; display: flex; align-items: center; gap: 0.25em; font-size: min(150px, 17vw, 22vh); }
+.recall .field { display: none; }
+
+.field { flex: 1; min-height: 0; width: 100%; }
+.plantable { cursor: pointer; }
+.plot { display: block; width: 100%; height: 100%; }
+.plot text { font-weight: 800; }
+
+.actions { width: 100%; min-height: 92px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; }
+.choices { grid-column: 2; display: flex; gap: 20px; }
+.onward { grid-column: 3; justify-self: end; }
+.onward .big-button { min-width: 0; padding: 8px 28px; font-size: 32px; }
+
+.choice { min-width: 120px; padding: 8px 20px; }
+.choice:disabled { background: #a9b8ad; box-shadow: none; color: #3d4a42; cursor: default; }
+.choice.right { background: #1f7a50; color: #fff; }
+.choice.right::after { content: " ✓"; }
+
+.finished { justify-content: center; text-align: center; color: #fff; background: #3f8f68; }
+.finished svg { width: min(900px, 90%); min-height: 0; flex: 0 1 auto; }
+.finished h2 { font-size: 48px; }
+.finished p { font-size: 32px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .new-row { animation: grow 0.35s ease-out; }
+}
+
+@keyframes grow {
+  from { opacity: 0; transform: translateY(14px); }
+}
