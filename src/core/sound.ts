@@ -1,5 +1,5 @@
 /** Small sounds made by the browser itself, so there are no audio files to load. */
-export type Sound = "plant" | "right" | "streak" | "wrong" | "visitor" | "finish" | "firework";
+export type Sound = "plant" | "row" | "golden" | "right" | "streak" | "wrong" | "visitor" | "finish" | "firework";
 
 const MUTE_KEY = "sparkle-academy-sound";
 let context: AudioContext | null = null;
@@ -51,6 +51,10 @@ export function schedule(audio: BaseAudioContext, sound: Sound, at: number): voi
   switch (sound) {
     case "plant":
       return tune([C5, G5], 0.06, 0.14, 0.12);
+    case "row":
+      return tune([C5, 587, E5, G5, A5], 0.1, 0.16, 0.1);
+    case "golden":
+      return tune([G5, C6, E6, 1568], 0.09, 0.45, 0.12);
     case "right":
       return tune([C5, E5, G5], 0.09, 0.3);
     case "streak":

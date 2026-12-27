@@ -69,7 +69,7 @@ Missed facts come back more often.
 - Magic Garden is playable: gardens of 10 questions, chosen by the maths engine from every table. Session 6 adds levels, rewards, unicorns and sound.
 - `progress.ts` is the saved data, `plot.ts` draws the rows, `play.ts` runs the game. `allFlowers` and `gardensFinished` are saved but not shown yet, ready for rewards.
 - The question on screen is saved with whether it was missed, so closing the game can't skip it or hide a miss.
-- "Plant a row" and "Next" stay away from the answers, so quick extra clicks can't choose one. Keep it that way.
+- The planting button and "Next" stay away from the answers, so quick extra clicks can't choose one. Keep it that way.
 - Still to learn from a real child: is ten questions the right length, is the wording clear, and is the pace right?
 
 ### Session 6
@@ -103,3 +103,8 @@ Missed facts come back more often.
 - **Change garden** is on every question (owner's feedback: a wrong click meant finishing ten questions). Flowers already grown are kept, so there is no "are you sure?".
 - A closed garden shows exactly what opens it ("Remember 5 sums in Butterfly Meadow, 3 of 5"), and so does the finish screen (owner's feedback). A sum counts once it has been remembered without the picture; one that is missed later stops counting until it is remembered again.
 - Still unknown: whether her misses are careless (fast) or real (slow). The parents' page shows this. The numbers to adjust are at the top of `practice.ts`.
+
+### Third play test
+- Parents' page after 90 questions: 81% right first time, usually 5 seconds. That's in the 75 to 90% target, so the difficulty was left alone.
+- Finding: planting rows was a little boring. It's now a treasure hunt: she picks which row to plant, a friend she has found hops along it, flowers pop up, and one row hides a golden flower. Golden flowers are saved and counted on the garden map.
+- Rows can be planted in any order, so nothing may assume the planted rows are the first ones.

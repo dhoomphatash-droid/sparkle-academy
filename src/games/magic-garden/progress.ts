@@ -14,6 +14,8 @@ export interface GardenProgress {
   level: number | null;
   /** Ids of the friends met so far. */
   friends: string[];
+  /** Golden flowers found while planting. */
+  golden: number;
   /** A visitor is waiting to be found. */
   visitor: boolean;
   /** Questions finished in the garden being grown now. */
@@ -29,7 +31,7 @@ export interface GardenProgress {
 }
 
 export function newGarden(): GardenProgress {
-  return { practice: newPractice(), level: null, friends: [], visitor: false, done: 0, flowers: 0, allFlowers: 0, gardensFinished: 0, current: null, history: [] };
+  return { practice: newPractice(), level: null, friends: [], golden: 0, visitor: false, done: 0, flowers: 0, allFlowers: 0, gardensFinished: 0, current: null, history: [] };
 }
 
 export function readGarden(raw: unknown): GardenProgress | undefined {
@@ -46,6 +48,7 @@ export function readGarden(raw: unknown): GardenProgress | undefined {
     practice,
     level: readLevel(saved.level, done > 0 || current !== null),
     friends: FRIENDS.map(({ id }) => id).filter((id) => Array.isArray(saved.friends) && saved.friends.includes(id)),
+    golden: isCount(saved.golden) ? saved.golden : 0,
     visitor: saved.visitor === true,
     done,
     flowers,

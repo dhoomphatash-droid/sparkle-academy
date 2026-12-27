@@ -27,18 +27,29 @@ const totals = (page: Page) => page.locator(".plot text").allTextContents();
 const savedFact = (page: Page, key: string) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem("sparkle-academy-save")!).games["magic-garden"].practice.facts[k], key);
 
-test("see it: plant each row, then say how many", async ({ page }) => {
-  await openAt(page, 3, 4);
-  await expect(page.getByRole("status")).toHaveText("Let’s plant 3 rows of 4!");
+test("see it: a friend plants the rows she picks, and one hides a golden flower", async ({ page }) => {
+  const golden = () => page.locator(".golden").count();
+  await openAt(page, 3, 4, undefined, { friends: ["clover"] });
+  await expect(page.getByRole("status")).toHaveText("Let’s plant 3 rows of 4! Where is the golden flower?");
   await expect(page.locator(".choice")).toHaveCount(0);
-  await page.getByRole("button", { name: "Plant a row" }).click();
-  await page.locator(".field").click();
-  await expect(page.getByRole("img", { name: "2 of 3 rows planted" })).toBeVisible();
-  await page.getByRole("button", { name: "Plant a row" }).click();
+  expect(await golden()).toBe(0);
+  // Any order: the last row first, then clicking it again does nothing.
+  await page.locator('.bed[data-row="2"]').click();
+  await page.locator('.bed[data-row="2"]').click();
+  await expect(page.getByRole("img", { name: "1 of 3 rows planted" })).toBeVisible();
+  await expect(page.locator('.bed[data-row="0"].empty')).toBeVisible();
+  await page.getByRole("button", { name: "Go, Clover!" }).click();
+  await page.getByRole("button", { name: "Go, Clover!" }).click();
+  await expect(page.getByRole("status")).toContainText("How many flowers altogether?");
+  await expect(page.locator(".planted")).toHaveCount(12);
+  expect(await golden()).toBe(1);
   await choice(page, 12).click();
   await expect(page.getByRole("status")).toContainText("3 rows of 4 makes 12.");
   await expect(page.locator(".sum")).toHaveText("3 × 4 = 12");
+  await expect(page.locator(".helper")).toHaveCount(0);
   expect(await savedFact(page, "3x4")).toMatchObject({ level: 2 });
+  await page.getByRole("button", { name: "Change garden" }).click();
+  await expect(page.locator(".friend-count")).toHaveText("Friends found: 1 of 16 · Golden flowers: 1");
 });
 
 test("count it: running totals stop before the answer", async ({ page }) => {
@@ -101,7 +112,7 @@ test("closing after a miss returns to the same question and still counts the mis
 
 test("quick extra clicks can't answer or skip a question", async ({ page }) => {
   await openAt(page, 2, 3);
-  const plant = (await page.getByRole("button", { name: "Plant a row" }).boundingBox())!;
+  const plant = (await page.getByRole("button", { name: /^Go, / }).boundingBox())!;
   for (let i = 0; i < 6; i++) await page.mouse.click(plant.x + plant.width / 2, plant.y + plant.height / 2);
   await expect(page.locator(".choice:enabled")).toHaveCount(3);
   await choice(page, 6).dblclick();
