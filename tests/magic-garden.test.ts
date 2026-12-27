@@ -8,7 +8,7 @@ import { type Fact, TABLES, factsIn } from "../src/core/maths/facts";
 import { newPractice, nextQuestion, recordAnswer } from "../src/core/maths/practice";
 import { newGarden, readGarden } from "../src/games/magic-garden/progress";
 
-test.each(["save-v1-garden.json", "save-v1-garden-levels.json", "save-v1-garden-history.json"])("%s still loads exactly", (file) => {
+test.each(["save-v1-garden.json", "save-v1-garden-levels.json", "save-v1-garden-history.json", "save-v1-garden-golden.json"])("%s still loads exactly", (file) => {
   const text = readFileSync(new URL(`./fixtures/${file}`, import.meta.url), "utf8");
   const saved = JSON.parse(text);
   expect(readSave(text, games)).toMatchObject({
@@ -33,8 +33,8 @@ test("a damaged question is replaced without losing the garden", () => {
 });
 
 test("a garden saved before levels existed carries on in the first one", () => {
-  const { level: _, friends: __, visitor: ___, ...old } = newGarden();
-  expect(readGarden({ ...old, done: 4 })).toMatchObject({ level: 0, done: 4, friends: [], visitor: false });
+  const { level: _, friends: __, visitor: ___, golden: ____, ...old } = newGarden();
+  expect(readGarden({ ...old, done: 4 })).toMatchObject({ level: 0, done: 4, friends: [], visitor: false, golden: 0 });
   expect(readGarden(old)).toMatchObject({ level: null });
   // Unlike an old save, this one was closed while changing garden.
   expect(readGarden({ ...newGarden(), done: 4 })).toMatchObject({ level: null, done: 4 });

@@ -326,8 +326,11 @@ dialog p { margin: 12px 0 24px; }
 .recall .field { display: none; }
 
 .field { flex: 1; min-height: 0; width: 100%; }
-.plantable { cursor: pointer; }
-.plot { display: block; width: 100%; height: 100%; }
+.plantable .empty { cursor: pointer; }
+.plantable .empty:hover rect { fill: #b07a50; }
+.planted { transform-box: fill-box; transform-origin: 50% 80%; }
+.helper { pointer-events: none; }
+.plot { display: block; width: 100%; height: 100%; overflow: visible; }
 .plot text { font-weight: 800; }
 
 .actions { width: 100%; min-height: 92px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; }

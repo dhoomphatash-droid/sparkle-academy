@@ -7,8 +7,9 @@ import { type Question, nextQuestion, questionFor, recordAnswer } from "../../co
 import { playSound } from "../../core/sound";
 import { Stopwatch } from "../../core/stopwatch";
 import { FRIENDS, type Friend, portrait } from "./friends";
+import { chooseHelper, hopAlong } from "./helper";
 import { LEVELS, earlierTables, isOpen, known, toOpen } from "./levels";
-import { type PlotOptions, plot } from "./plot";
+import { type PlotOptions, type Spot, plot } from "./plot";
 import { type GardenProgress, QUESTIONS_PER_GARDEN, VISITS } from "./progress";
 
 const COLOURS = ["#ff8fa8", "#fff3f6", "#b48cf0", "#ffb35c", "#8fd8ff"];
@@ -68,9 +69,11 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     const choices = find(".choices");
     find(".change").addEventListener("click", changeGarden);
     const say = (text: string) => (find(".speech").textContent = text);
-    const draw = (planted: number, totals: PlotOptions["totals"]) => {
+    const everyRow = new Set(Array.from({ length: rows }, (_, i) => i));
+    let golden: Spot | null = null;
+    const draw = (planted: ReadonlySet<number>, totals: PlotOptions["totals"]) => {
       find(".garden").classList.remove("recall");
-      field.innerHTML = plot(question, { planted, colour, totals });
+      field.innerHTML = plot(question, { planted, golden, colour, totals });
     };
     // Kept apart from the answers, so quick extra clicks can't choose or skip anything.
     const onward = (label: string, action: () => void) => {
@@ -104,7 +107,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       save(progress);
       // Each miss shows a little more. The picture always comes before another try.
       const showAll = misses > 1 || step === "count" || missing;
-      draw(rows, showAll ? "all" : "all-but-last");
+      draw(everyRow, showAll ? "all" : "all-but-last");
       if (missing) say(`Not quite. Count the rows of ${columns}!`);
       else say(showAll ? "Look at the last row. That’s how many altogether!" : "Not quite. Let’s count the rows together!");
     };
@@ -113,7 +116,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       for (const other of choices.querySelectorAll("button")) other.disabled = true;
       button.classList.add("right");
       find(".answer").textContent = String(answer);
-      draw(rows, "all");
+      draw(everyRow, "all");
       const firstTime = !progress.current?.missed;
       streak = firstTime ? streak + 1 : 0;
       const onAStreak = streak > 0 && streak % STREAK === 0;
@@ -138,6 +141,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       progress.visitor = VISITS.includes(progress.done);
       progress.flowers += total;
       progress.allFlowers += total;
+      if (golden) progress.golden += 1;
       if (progress.done === QUESTIONS_PER_GARDEN) progress.gardensFinished += 1;
       save(progress);
       find(".buds").innerHTML = buds();
@@ -146,25 +150,38 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     };
 
     if (step === "see") {
-      let planted = 0;
-      const plantRow = () => {
-        if (planted === rows) return;
-        planted += 1;
-        playSound("plant");
+      // A treasure hunt: she picks the rows, a friend plants them, and one hides a golden flower.
+      const planted = new Set<number>();
+      const helper = chooseHelper(progress.friends);
+      golden = { row: Math.floor(Math.random() * rows), column: Math.floor(Math.random() * columns) };
+      const goldenRow = golden.row;
+      const plantRow = (row: number | undefined) => {
+        if (row === undefined || planted.has(row)) return;
+        planted.add(row);
         draw(planted, "none");
-        if (planted < rows) return;
+        hopAlong(field.querySelector("svg")!, row, helper.drawing);
+        const found = row === goldenRow;
+        playSound(found ? "golden" : "row");
+        if (planted.size < rows) {
+          if (found) say("You found the golden flower! Keep planting!");
+          return;
+        }
         find(".onward").replaceChildren();
         field.classList.remove("plantable");
-        say("How many flowers altogether?");
+        say(`${found ? "You found the golden flower! " : ""}How many flowers altogether?`);
         offerChoices();
       };
-      draw(0, "none");
-      say(`Let’s plant ${rowsOf}!`);
+      draw(planted, "none");
+      say(`Let’s plant ${rowsOf}! Where is the golden flower?`);
       field.classList.add("plantable");
-      field.addEventListener("click", plantRow);
-      onward("Plant a row", plantRow);
+      field.addEventListener("click", (event) => {
+        const bed = (event.target as Element).closest<SVGGElement>(".bed");
+        if (bed) plantRow(Number(bed.dataset.row));
+      });
+      // For anyone who'd rather not choose: plants the next empty row.
+      onward(`Go, ${helper.name}!`, () => plantRow([...everyRow].find((row) => !planted.has(row))));
     } else if (step === "count") {
-      draw(rows, "all-but-last");
+      draw(everyRow, "all-but-last");
       say(`${rowsOf}. Count along! How many altogether?`);
       offerChoices();
     } else {
@@ -244,7 +261,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
         </div>
         <p class="friend-count">${
           friends.length === 0 ? "Friends are hiding in the gardens. Can you find them?" : `Friends found: ${friends.length} of ${FRIENDS.length}`
-        }</p>
+        }${progress.golden > 0 ? ` · Golden flowers: ${progress.golden}` : ""}</p>
       </div>`;
     for (const card of host.querySelectorAll<HTMLElement>(".level")) {
       card.addEventListener("click", () => {
