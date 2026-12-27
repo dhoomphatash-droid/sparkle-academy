@@ -7,6 +7,8 @@ import { type Game, isPlayable } from "./game";
 export const SAVE_VERSION = 1;
 export const MAX_SAVE_BYTES = 1_000_000;
 const FORMAT = "sparkle-academy-save";
+/** Real progress is about 5 levels deep. Extreme nesting would crash saving. */
+const MAX_DEPTH = 50;
 const MAX_NICKNAME = 12;
 const GAME_ID = /^[a-z0-9-]{1,40}$/;
 
@@ -47,6 +49,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Goes one level at a time rather than calling itself, so it can't be overwhelmed by the very thing it checks. */
+function tooDeep(value: unknown): boolean {
+  let level: unknown[] = [value];
+  for (let depth = 0; level.length > 0; depth++) {
+    if (depth > MAX_DEPTH) return true;
+    level = level.flatMap((item) => (typeof item === "object" && item !== null ? Object.values(item) : []));
+  }
+  return false;
+}
+
 /** Reads a save without trusting any of it. Unknown fields are ignored. */
 export function readSave(text: string, games: readonly Game[]): ReadResult {
   const unreadable = { ok: false, reason: "unreadable" } as const;
@@ -58,7 +70,7 @@ export function readSave(text: string, games: readonly Game[]): ReadResult {
   } catch {
     return unreadable;
   }
-  if (!isRecord(raw) || raw.format !== FORMAT) return unreadable;
+  if (!isRecord(raw) || raw.format !== FORMAT || tooDeep(raw)) return unreadable;
   if (!Number.isInteger(raw.version) || (raw.version as number) < 1) return unreadable;
   if ((raw.version as number) > SAVE_VERSION) return { ok: false, reason: "newer" };
 

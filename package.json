@@ -1,6 +1,6 @@
 {
   "name": "sparkle-academy",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -26,5 +26,10 @@
   },
   "dependencies": {
     "@fontsource/baloo-2": "6.0.1"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "15.0.16"
+    }
   }
 }
