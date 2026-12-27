@@ -1,10 +1,10 @@
 # Sparkle Academy
 
-A free, open-source Windows game world where kids learn maths by growing magic gardens with fairies and unicorns. No ads, no accounts, works offline.
+A free, open-source browser game world where kids learn maths by growing magic gardens with fairies and unicorns. No ads, no accounts, works offline after the first visit.
 
 ![Title screen: a pink-roofed castle with fairies and rows of flowers](docs/title-screen.png)
 
-**Status:** early development. There is no installer yet. See the [plan](docs/PLAN.md).
+**Status:** early development. See the [plan](docs/PLAN.md).
 
 ## Run it from source
 

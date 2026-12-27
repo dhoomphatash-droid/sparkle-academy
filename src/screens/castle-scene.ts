@@ -38,9 +38,9 @@ function flower(x: number, y: number, colour: string): string {
     </g>`;
 }
 
-function fairy(x: number, y: number, dress: string, delay: number): string {
+function fairy(x: number, y: number, dress: string): string {
   return `
-    <g transform="translate(${x} ${y})"><g class="fairy" style="animation-delay:${delay}s">
+    <g transform="translate(${x} ${y})"><g class="fairy">
       <circle r="58" fill="#fff" opacity=".35"/>
       <g fill="#fff" opacity=".9" stroke="#a9d8e6" stroke-width="2">
         <ellipse cx="-22" cy="-8" rx="24" ry="13" transform="rotate(28 -22 -8)"/>
@@ -94,6 +94,6 @@ export function castleScene(): string {
     <path d="M0 630 Q500 630 800 715 Q1100 630 1600 630 V900 H0 Z" fill="#5fb585"/>
     <path d="M760 708 Q800 700 840 708 Q860 800 960 900 H640 Q740 800 760 708 Z" fill="#fbe3bd"/>
     ${beds}
-    ${fairy(470, 520, "#ff8fa8", 0)}${fairy(1140, 480, "#a77be0", -1.5)}
+    ${fairy(470, 520, "#ff8fa8")}${fairy(1140, 480, "#a77be0")}
   </svg>`;
 }

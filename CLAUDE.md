@@ -1,6 +1,6 @@
 # Sparkle Academy: project rules
 
-An offline Windows 11 app where children around age 7 learn maths through small games.
+A browser game, playable offline after the first visit, where children around age 7 learn maths through small games.
 Read `docs/PLAN.md` first: it holds the session plan and current status.
 
 ## Working in sessions
@@ -18,18 +18,27 @@ Read `docs/PLAN.md` first: it holds the session plan and current status.
 
 ## Tech choices
 - TypeScript and Vite, plain DOM and SVG, no UI framework. Add a dependency only when it clearly earns its place.
-- Tauri 2 provides the Windows app (from session 2). Keep the Rust side minimal.
+- Browser only: a static site on GitHub Pages, with no server. Support current Chrome, Edge, Safari and Firefox.
+- `vite-plugin-pwa` makes it work offline and installable. A new version takes over on a later visit, never in the middle of play.
+- The content security policy is in `vite.config.ts` and applies to builds only. It blocks inline styles and scripts, so put styling in CSS files (SVG attributes are fine).
+- The site is served from a subfolder, so keep asset paths relative.
 - Art is SVG drawn in code. Fonts and sounds are bundled and openly licensed; record them in `docs/CREDITS.md`.
 
 ## Structure
 - `src/screens/`: app screens. `src/games/<game-id>/`: one folder per game.
 - Games never import from each other. Shared code goes in `src/core/`.
 - Each game will export a definition (id, title, icon, start function) listed in one registry, so adding a game means one new folder and one new line. Session 3 defines the exact interface.
-- New games ship through signed app updates. Never load game code from user folders or the internet.
+- New games ship by merging to `main`. Never load game code from anywhere else.
+
+## Saved progress
+- Progress saves automatically in the browser. A save file (JSON) is the backup, and the way to move to another browser or computer.
+- Treat a loaded file as untrusted: check its size, format and every value, ignore unknown fields, and never put its text into HTML. A bad file shows a friendly message and leaves current progress alone.
+- Every save carries a format version. New app versions must still open old saves.
+- Ask before a loaded file replaces existing progress.
 
 ## Child safety (always applies)
 - No ads, accounts, analytics, chat, purchases or external links in the child's screens.
-- No network requests except the update check. Progress stays on the computer.
+- No requests to any other site. Progress stays on the computer and is never uploaded.
 - Never put a real child's name or details in code, tests, docs or commits.
 
 ## Design for a 7-year-old
