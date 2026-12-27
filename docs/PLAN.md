@@ -100,4 +100,6 @@ Missed facts come back more often.
   - Missing-number puzzles (? × 5 = 35) appear one turn in three once 8 facts are known.
   - In later gardens, easier tables get one question in four, so old misses can't crowd out new facts.
 - Simulated again with 3 slips in 10, over the first 60 Rose Garden questions: pictures fell from 39% to 10%, and totals above 20 rose from 14% to 50%.
+- **Change garden** is on every question (owner's feedback: a wrong click meant finishing ten questions). Flowers already grown are kept, so there is no "are you sure?".
+- A closed garden shows exactly what opens it ("Remember 5 sums in Butterfly Meadow, 3 of 5"), and so does the finish screen (owner's feedback). A sum counts once it has been remembered without the picture; one that is missed later stops counting until it is remembered again.
 - Still unknown: whether her misses are careless (fast) or real (slow). The parents' page shows this. The numbers to adjust are at the top of `practice.ts`.
