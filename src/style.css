@@ -374,6 +374,8 @@ dialog p { margin: 12px 0 24px; }
 .level:disabled { background: #d5ddd8; box-shadow: none; cursor: default; }
 .level:disabled:active { transform: none; }
 .tables { width: 100%; min-height: 2.2em; font-size: 18px; }
+.toward { display: block; width: 80%; height: 14px; margin: 6px auto 2px; border-radius: 7px; background: #fff; }
+.toward rect { fill: var(--rose); }
 .grown { width: 100%; font-size: 24px; color: var(--rose-deep); }
 
 .friends { display: grid; grid-template-columns: repeat(8, min(84px, 9vh)); gap: 8px; }

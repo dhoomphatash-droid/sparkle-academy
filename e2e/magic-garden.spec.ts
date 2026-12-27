@@ -271,3 +271,19 @@ for (const [width, height] of [[1366, 650], [800, 600]] as const) {
     });
   }
 }
+
+test("a closed garden says what opens it, and so does the finish screen", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  // The third fact known opens nothing yet: five are needed.
+  const facts = { "3x4": { level: 3, due: 0 }, "2x3": { level: 4, due: 90 }, "3x3": { level: 4, due: 90 } };
+  const practice = { answered: 30, missesInARow: 0, last: null, facts };
+  await openAt(page, 3, 4, 3, { practice, level: 1, done: 9 });
+  await choice(page, 12).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Remember 2 more sums to open Unicorn Glade!")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".finished .big-button")).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Grow another garden" }).click();
+  await expect(page.locator(".level").nth(2)).toContainText(/Remember 5 sums in Butterfly Meadow\s+3 of 5/);
+  await expect(page.locator(".level").nth(3)).toContainText("Open Unicorn Glade first");
+  await expect(page.locator(".friend-count")).toBeInViewport({ ratio: 1 });
+});

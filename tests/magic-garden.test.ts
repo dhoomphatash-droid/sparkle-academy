@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { readSave } from "../src/core/save";
 import { games } from "../src/games/registry";
 import { FRIENDS } from "../src/games/magic-garden/friends";
-import { LEVELS, earlierTables, isOpen } from "../src/games/magic-garden/levels";
+import { LEVELS, earlierTables, isOpen, toOpen } from "../src/games/magic-garden/levels";
 import { type Fact, TABLES, factsIn } from "../src/core/maths/facts";
 import { newPractice, nextQuestion, recordAnswer } from "../src/core/maths/practice";
 import { newGarden, readGarden } from "../src/games/magic-garden/progress";
@@ -59,6 +59,7 @@ test("the first two gardens are always open, and later ones open when a quarter 
   const threes = factsIn(3);
   threes.slice(0, 4).forEach(learn);
   expect(isOpen(practice, 2)).toBe(false);
+  expect(toOpen(practice, 2)).toEqual({ done: 4, needed: 5 });
   learn(threes[4]!);
   expect(isOpen(practice, 2)).toBe(true);
   expect(isOpen(practice, 3)).toBe(false);

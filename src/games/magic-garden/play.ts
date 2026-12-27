@@ -7,7 +7,7 @@ import { type Question, nextQuestion, questionFor, recordAnswer } from "../../co
 import { playSound } from "../../core/sound";
 import { Stopwatch } from "../../core/stopwatch";
 import { FRIENDS, type Friend, portrait } from "./friends";
-import { LEVELS, earlierTables, isOpen, known } from "./levels";
+import { LEVELS, earlierTables, isOpen, known, toOpen } from "./levels";
 import { type PlotOptions, plot } from "./plot";
 import { type GardenProgress, QUESTIONS_PER_GARDEN, VISITS } from "./progress";
 
@@ -192,6 +192,26 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
     next();
   }
 
+  /** What a closed garden is waiting for, with how far along she is. */
+  function howToOpen(index: number): string {
+    const before = LEVELS[index - 1]!.name;
+    if (!isOpen(progress.practice, index - 1)) return `<span class="tables">Open ${before} first</span>`;
+    const { done, needed } = toOpen(progress.practice, index);
+    return `
+      <span class="tables">Remember ${needed} sums in ${before}</span>
+      <svg class="toward" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="${(done / needed) * 100}" height="10"/></svg>
+      <span class="tables">${done} of ${needed}</span>`;
+  }
+
+  /** On the finish screen: what this garden is working towards. */
+  function nextToOpen(): string {
+    const index = progress.level! + 1;
+    if (index >= LEVELS.length || isOpen(progress.practice, index)) return "";
+    const { done, needed } = toOpen(progress.practice, index);
+    const left = needed - done;
+    return `<p class="opened">Remember ${left} more ${left === 1 ? "sum" : "sums"} to open ${LEVELS[index]!.name}!</p>`;
+  }
+
   function chooseGarden(): void {
     const { practice, friends } = progress;
     host.innerHTML = `
@@ -208,10 +228,12 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
                 ${[45, 100, 155].map((x) => flower(x, 56, open ? level.flower : "#c3ccc6")).join("")}
               </svg>
               <span class="game-title">${level.name}</span>
-              <span class="tables">${
-                open ? `× ${level.tables.join(", × ")}` : `Grow ${LEVELS[i - 1]!.name} to open`
-              }</span>
-              <span class="grown" role="img" aria-label="${grown} of 5 flowers grown">${"★".repeat(grown)}${"☆".repeat(5 - grown)}</span>
+              ${
+                open
+                  ? `<span class="tables">× ${level.tables.join(", × ")}</span>
+                     <span class="grown" role="img" aria-label="${grown} of 5 stars">${"★".repeat(grown)}${"☆".repeat(5 - grown)}</span>`
+                  : howToOpen(i)
+              }
             </button>`;
           }).join("")}
         </div>
@@ -280,7 +302,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       <div class="garden finished">
         <h2>Your garden is in bloom!</h2>
         <p role="status">You grew ${progress.flowers} flowers.</p>
-        ${opened ? `<p class="opened">New garden open: ${opened.name}!</p>` : ""}
+        ${opened ? `<p class="opened">New garden open: ${opened.name}!</p>` : nextToOpen()}
         <div class="guests">${guests.map(portrait).join("")}</div>
         <svg class="bloom" viewBox="0 0 900 134" aria-hidden="true">
           ${Array.from({ length: 28 }, (_, i) =>
