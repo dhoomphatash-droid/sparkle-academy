@@ -213,12 +213,27 @@ test("with reduced motion, celebrations stay still", async ({ page }) => {
   await expect(page.locator(".party")).toHaveCount(0);
 });
 
-test("sound can be turned off, and stays off", async ({ page }) => {
+test("the speaker turns sound off and on, and the volume is remembered", async ({ page }) => {
   await openAt(page, 3, 4, 3);
-  await page.getByRole("button", { name: "Sound is on" }).click();
+  const speaker = page.getByRole("button", { name: "Sound" });
+  const volume = page.getByRole("slider", { name: "Volume" });
+  await expect(volume).toHaveValue("50");
+  await volume.fill("80");
+  await speaker.click();
+  await expect(volume).toHaveValue("0");
   await page.reload();
   await page.getByRole("button", { name: "Play" }).click();
-  await expect(page.getByRole("button", { name: "Sound is off" })).toBeVisible();
+  await expect(speaker).toHaveAttribute("aria-pressed", "false");
+  await speaker.click();
+  await expect(speaker).toHaveAttribute("aria-pressed", "true");
+  await expect(volume).toHaveValue("80");
+  // Sliding to nothing is the same as off, and sliding back up turns sound on.
+  await volume.fill("0");
+  await expect(speaker).toHaveAttribute("aria-pressed", "false");
+  await volume.fill("20");
+  await expect(speaker).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 800, height: 600 });
+  await expect(volume).toBeInViewport({ ratio: 1 });
 });
 
 for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) {

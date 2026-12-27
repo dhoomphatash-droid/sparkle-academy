@@ -117,3 +117,7 @@ Missed facts come back more often.
 - After a wrong answer nothing can be chosen for 2 seconds. A wrong first choice within 2.5 seconds is saved as `rushed` for the parents' page.
 - Older saves keep their open gardens but start with no stars. Facts recalled before are checked on every other turn.
 - Simulated over 100 questions: pure guessing proves less than 1 fact on average; knowing everything proves more than 30.
+
+### Sound controls
+- A speaker symbol turns sound on and off, beside a volume slider. Both are remembered in this browser, not in the save file, because loudness belongs to the computer.
+- The middle of the slider is the volume sounds always had. Full volume is three times that signal; the loudest overlap peaks at 0.57, so nothing distorts.
