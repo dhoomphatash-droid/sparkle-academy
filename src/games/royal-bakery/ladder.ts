@@ -151,6 +151,13 @@ export function answerTo({ skill, a, b }: Order): number {
   }
 }
 
+/** A sum as it would be written down. */
+export function written({ skill, a, b }: Pick<Order, "skill" | "a" | "b">): string {
+  const signs = { add: "+", change: "−", times: "×", share: "÷" };
+  const kind = kindOf(skill);
+  return kind === "pay" ? `Pay ${a}` : `${a} ${signs[kind]} ${b}`;
+}
+
 export function isOrder({ skill, a, b, rung }: Order): boolean {
   return isCount(skill) && SKILLS[skill] !== undefined && [a, b].every(Number.isSafeInteger) && SKILLS[skill].fits({ a, b }) && [0, 1, 2].includes(rung);
 }

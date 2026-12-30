@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readSave } from "../src/core/save";
 import { games } from "../src/games/registry";
+import { DECORATIONS, SLOTS, readDecor, readOwned } from "../src/games/royal-bakery/decor";
+import { bakeryInsights } from "../src/games/royal-bakery/report";
+import { SALES_LIMIT, bySum, readSales, salesCsv } from "../src/games/royal-bakery/sales";
 import { guideFor } from "../src/games/royal-bakery/guide";
 import { FIRST_GOODS, GOODS } from "../src/games/royal-bakery/goods";
 import { type Ladder, NUMBER_PAD, type Order, type Result, SKILLS, answerTo, choicesFor, newLadder, nextOrder, recordResult } from "../src/games/royal-bakery/ladder";
@@ -146,18 +149,45 @@ describe("the bigger skills", () => {
   });
 });
 
+describe("decorations and sales", () => {
+  it("have ids that never change, and something cheap in every place", () => {
+    expect(new Set(DECORATIONS.map(({ id }) => id)).size).toBe(DECORATIONS.length);
+    for (const slot of SLOTS) expect(Math.min(...DECORATIONS.filter((item) => item.slot === slot).map(({ price }) => price))).toBeLessThanOrEqual(45);
+  });
+
+  it("ignore anything unknown, unowned or in the wrong place", () => {
+    const owned = readOwned(["hang-lights", "left-cat", "<img src=x>", 5]);
+    expect(owned).toEqual(["hang-lights", "left-cat"]);
+    expect(readDecor({ hanging: "hang-lights", left: "right-cakes", right: "left-cat", wall: "wall-stars", counter: 7 }, owned)).toEqual({ hanging: "hang-lights" });
+    expect(readDecor(null, owned)).toEqual({});
+    const sale = { skill: 2, a: 8, b: 5, rung: 1, seconds: 4, firstTime: true, at: 1798600000000 };
+    expect(readSales([sale, { ...sale, a: "<b>" }, { ...sale, skill: 99 }, { ...sale, seconds: -1 }, { ...sale, rung: 7 }, null, 3])).toEqual([sale]);
+    expect(readSales(Array(900).fill(sale))).toHaveLength(SALES_LIMIT);
+  });
+
+  it("summarise for parents, and open in a spreadsheet", () => {
+    const sale = (skill: number, a: number, b: number, seconds: number, extra = {}) => ({ skill, a, b, rung: 2, seconds, firstTime: true, at: new Date(2026, 11, 30, 9, 5).getTime(), ...extra });
+    const sales = [...Array.from({ length: 6 }, () => sale(2, 8, 5, 4)), ...[10, 60, 20, 30].map((seconds) => sale(5, 4, 3, seconds, { firstTime: false, helped: true }))];
+    expect(bySum(sales)).toEqual([{ sum: "8 + 5", asked: 6, firstTime: 6, usual: 4 }, { sum: "4 × 3", asked: 4, firstTime: 0, usual: 25 }]);
+    expect(bakeryInsights(sales)).toEqual(["Finds “Multiply” hardest: 0% right first time.", "Takes longest on “Multiply”: usually 25 s.", "Asked for help with 4 of 10 customers.", "On the number pad, with no choices: 60% right first time."]);
+    expect(salesCsv(sales).split("\r\n")[7]).toBe("2026-12-30,09:05,4 x 3,Multiply,Number pad,10.0,no,yes,no");
+  });
+});
+
 describe("saved progress", () => {
   const fixture = JSON.parse(readFileSync("tests/fixtures/save-v1-bakery.json", "utf8"));
   const saved = fixture.games["royal-bakery"];
+  const none = { owned: [], decor: {}, sales: [] };
 
   it("comes back exactly", () => {
     expect(readBakery(JSON.parse(JSON.stringify(newBakery())))).toEqual(newBakery());
     const loaded = readSave(JSON.stringify(fixture), games);
-    expect(loaded).toMatchObject({ ok: true, save: { games: { "royal-bakery": { ...saved, special: false } } } });
-    // Special orders came later, so this older file has none waiting.
-    expect(readBakery(saved)).toEqual({ ...saved, special: false });
-    const later = JSON.parse(readFileSync("tests/fixtures/save-v1-bakery-2.json", "utf8")).games["royal-bakery"];
-    expect(readBakery(later)).toEqual(later);
+    expect(loaded).toMatchObject({ ok: true, save: { games: { "royal-bakery": { ...saved, special: false, ...none } } } });
+    // Special orders and decorations came later, so older files have none.
+    const file = (n: number) => JSON.parse(readFileSync(`tests/fixtures/save-v1-bakery-${n}.json`, "utf8")).games["royal-bakery"];
+    expect(readBakery(saved)).toEqual({ ...saved, special: false, ...none });
+    expect(readBakery(file(2))).toEqual({ ...file(2), ...none });
+    expect(readBakery(file(3))).toEqual(file(3));
   });
 
   it("refuses what it cannot use, and replaces a damaged order", () => {
