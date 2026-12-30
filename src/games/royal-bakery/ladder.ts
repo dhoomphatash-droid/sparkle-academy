@@ -9,7 +9,7 @@ export interface Skill {
   fits(sum: Sum): boolean;
 }
 
-/** Paying: a coins, b is 0. Adding: a + b. Change: a is paid and b is the bill. */
+/** Paying: a coins, b is 0. Adding: a + b. Change: a is paid, b is the bill. Times: a things at b each. Sharing: a things in b boxes. */
 export interface Sum {
   a: number;
   b: number;
@@ -36,6 +36,9 @@ function change(paid: number, low: number, high: number) {
   };
 }
 
+const oneOf = <T>(random: Random, items: readonly T[]) => items[Math.floor(random() * items.length)]!;
+const PRICES_EACH = [2, 3, 4, 5, 10];
+
 /** In the order they are learned. Add new ones at the end only: progress is saved as a position in this list. */
 export const SKILLS: readonly Skill[] = [
   {
@@ -48,10 +51,46 @@ export const SKILLS: readonly Skill[] = [
   { id: "add-20", name: "Add up to 20", ...adding(11, 20, 10) },
   { id: "change-10", name: "Change from 10", ...change(10, 2, 9) },
   { id: "change-20", name: "Change from 20", ...change(20, 5, 18) },
+  {
+    id: "times",
+    name: "Multiply",
+    make: (random, rung) => ({ a: between(random, 2, rung === 0 ? 5 : 9), b: oneOf(random, PRICES_EACH) }),
+    fits: ({ a, b }) => a >= 2 && a <= 9 && PRICES_EACH.includes(b),
+  },
+  {
+    id: "add-100",
+    name: "Add up to 100",
+    // First adding whole tens, then any two numbers.
+    make(random, rung) {
+      if (rung === 0) return { a: between(random, 11, 59), b: between(random, 1, 4) * 10 };
+      const a = between(random, 12, 65);
+      return { a, b: between(random, 11, Math.min(35, 100 - a)) };
+    },
+    fits: ({ a, b }) => a >= 10 && b >= 10 && a + b > 20 && a + b <= 100,
+  },
+  {
+    id: "change-100",
+    name: "Change from 100",
+    make(random, rung) {
+      const a = oneOf(random, [50, 100]);
+      return { a, b: rung === 0 ? between(random, 1, a / 10 - 1) * 10 : between(random, 6, a - 6) };
+    },
+    fits: ({ a, b }) => (a === 50 || a === 100) && b >= 1 && b < a,
+  },
+  {
+    id: "share",
+    name: "Share equally",
+    make(random, rung) {
+      const b = between(random, 2, rung === 0 ? 4 : 5);
+      return { a: b * between(random, 2, rung === 0 ? 5 : 10), b };
+    },
+    fits: ({ a, b }) => b >= 2 && b <= 5 && a % b === 0 && a / b >= 2 && a / b <= 10,
+  },
 ];
 
-export const isPaying = (skill: number) => skill === 0;
-export const isChange = (skill: number) => SKILLS[skill]!.id.startsWith("change");
+export type Kind = "pay" | "add" | "change" | "times" | "share";
+/** What sort of sum a skill asks. */
+export const kindOf = (skill: number) => SKILLS[skill]!.id.split("-")[0] as Kind;
 
 /** Each skill has three rungs: with coins to count, in her head with choices, then on the number pad. */
 export const RUNGS = 3;
@@ -100,7 +139,16 @@ export function newLadder(): Ladder {
 const keyOf = ({ skill, a, b }: Sum & { skill: number }) => `${skill}:${a}:${b}`;
 
 export function answerTo({ skill, a, b }: Order): number {
-  return isChange(skill) ? a - b : a + b;
+  switch (kindOf(skill)) {
+    case "change":
+      return a - b;
+    case "times":
+      return a * b;
+    case "share":
+      return a / b;
+    default:
+      return a + b;
+  }
 }
 
 export function isOrder({ skill, a, b, rung }: Order): boolean {
@@ -169,15 +217,19 @@ export function recordResult(ladder: Ladder, order: Order, result: Result): Ladd
 export function choicesFor(order: Order, random: Random): number[] {
   const answer = answerTo(order);
   const count = order.rung === WITH_COINS ? 3 : 4;
-  const below = Math.min(answer - 1, Math.floor(random() * count));
+  const big = SKILLS[order.skill]!.id.endsWith("-100");
+  // Mistakes children really make: one group too few or too many, or a ten forgotten.
+  const gap = kindOf(order.skill) === "times" ? () => order.b : big ? () => oneOf(random, [1, 10, 10]) : () => between(random, 1, 2);
+  const smallest = kindOf(order.skill) === "times" ? order.b : 1;
+  const below = Math.min(Math.floor((answer - 1) / smallest), Math.floor(random() * count));
   const numbers = [answer];
   for (let i = 0, n = answer; i < below; i++) {
     const room = n - 1 - (below - i - 1);
-    n -= Math.min(room, between(random, 1, 2));
+    n -= Math.min(room, gap());
     numbers.push(n);
   }
   for (let i = below + 1, n = answer; i < count; i++) {
-    n += between(random, 1, 2);
+    n += gap();
     numbers.push(n);
   }
   for (let i = numbers.length - 1; i > 0; i--) {

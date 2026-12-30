@@ -2,11 +2,12 @@ import { flower } from "../../core/art";
 
 export interface Good {
   name: string;
+  plural: string;
   /** Drawn around (0, 0), about 100 units square. */
   drawing: string;
 }
 
-const good = (name: string, drawing: string): Good => ({ name, drawing });
+const good = (name: string, drawing: string): Good => ({ name, plural: name === "daisy" ? "daisies" : `${name}s`, drawing });
 /** The shared flower, made big enough to stand beside a cake. */
 const bloom = (colour: string) => `<g transform="translate(0 -18) scale(1.7)">${flower(0, 0, colour)}</g>`;
 const stem = `<path d="M0 0 V48 M0 34 q-20 -4 -22 -20 q20 1 22 20 M0 34 q20 -4 22 -20 q-20 1 -22 20" stroke="#2f7d5b" stroke-width="6" fill="#2f7d5b"/>`;

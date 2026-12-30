@@ -144,7 +144,7 @@ Each takes about one or two sessions: first a playable round, then rewards and p
 A shop selling cakes and flowers, for mental arithmetic with royal coins (1 bronze, 5 silver, 10 gold). All in `src/games/royal-bakery/`, with its styles inside `.bakery`.
 
 - [x] **Part 1:** paying, adding to 10 and 20, change from 10 and 20, Help me
-- [ ] **Part 2:** multiplication (4 roses at 3 each), adding and change up to 100, division (12 coins shared by 3), special orders such as decorating a cake
+- [x] **Part 2:** multiplication (4 roses at 3 each), adding and change up to 100, division (12 cookies between 3 boxes), special orders
 - [ ] **Part 3:** spending the coins on the shop, and fuller results on the parents' page
 
 How it works:
@@ -153,6 +153,10 @@ How it works:
 - Help me sits beside the fairy's words, above the answers. She does each step herself: counting on through ten, counting up from the bill, or paying with the biggest coin that fits. Help is never a miss. The fairy offers it after two misses or 25 quiet seconds.
 - A day is 8 customers. A present after the 4th and 8th adds a new cake or flower to sell. Coins are saved up now for part 3.
 - `SKILLS`, `GOODS` and `CUSTOMERS` are saved by position: only add to the end.
+- Part 2 was built before any play test of part 1. Check how the first five skills went before changing the pace.
+- `guide.ts` holds every walkthrough: count in groups, count on in tens then ones, count up to the next ten then in tens, or put one in every box. Wrong choices for multiplication are one group out; for sums to 100, often a ten out.
+- After the 6th customer comes a special order, a cake or a bouquet on alternate days (`special.ts`). It has no sums and no wrong answers.
+- Anyone who had finished part 1 carries on at multiplication.
 - Idea for later: give Magic Garden's Show me the same steps, beside the answers.
 
 ### Two tabs

@@ -1,0 +1,95 @@
+{
+  "format": "sparkle-academy-save",
+  "version": 1,
+  "savedAt": "2026-12-27T14:00:00.000Z",
+  "player": {
+    "nickname": "Bluebell",
+    "look": "luna"
+  },
+  "currentGame": "royal-bakery",
+  "games": {
+    "magic-garden": {
+      "practice": {
+        "answered": 3,
+        "missesInARow": 0,
+        "last": "1x2",
+        "facts": {
+          "1x2": {
+            "level": 4,
+            "due": 28
+          },
+          "10x9": {
+            "level": 1,
+            "due": 5
+          },
+          "9x10": {
+            "level": 2,
+            "due": 7
+          }
+        }
+      },
+      "done": 3,
+      "flowers": 40,
+      "allFlowers": 140,
+      "gardensFinished": 1,
+      "current": {
+        "rows": 10,
+        "columns": 9,
+        "missed": false
+      }
+    },
+    "royal-bakery": {
+      "ladder": {
+        "skill": 7,
+        "rung": 1,
+        "answered": 61,
+        "missesInARow": 0,
+        "again": [
+          {
+            "skill": 5,
+            "a": 7,
+            "b": 4,
+            "due": 63
+          }
+        ],
+        "last": "6:36:25",
+        "stats": {
+          "pay": {
+            "asked": 5,
+            "firstTime": 5,
+            "helped": 0
+          },
+          "add-10": {
+            "asked": 7,
+            "firstTime": 5,
+            "helped": 1
+          },
+          "add-20": {
+            "asked": 2,
+            "firstTime": 2,
+            "helped": 0
+          },
+          "times": {
+            "asked": 9,
+            "firstTime": 7,
+            "helped": 1
+          },
+          "add-100": {
+            "asked": 6,
+            "firstTime": 4,
+            "helped": 2
+          }
+        }
+      },
+      "coins": 612,
+      "goods": 12,
+      "served": 6,
+      "today": 96,
+      "days": 3,
+      "gift": false,
+      "open": true,
+      "current": null,
+      "special": true
+    }
+  }
+}

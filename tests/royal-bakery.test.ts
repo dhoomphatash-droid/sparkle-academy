@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readSave } from "../src/core/save";
 import { games } from "../src/games/registry";
+import { guideFor } from "../src/games/royal-bakery/guide";
 import { FIRST_GOODS, GOODS } from "../src/games/royal-bakery/goods";
 import { type Ladder, NUMBER_PAD, type Order, type Result, SKILLS, answerTo, choicesFor, newLadder, nextOrder, recordResult } from "../src/games/royal-bakery/ladder";
 import { newBakery, readBakery } from "../src/games/royal-bakery/progress";
@@ -35,7 +36,7 @@ describe("the challenge ladder", () => {
     for (let seed = 1; seed <= 50; seed++) {
       const { ladder, orders } = play(newLadder(), 60, seeded(seed), () => "right");
       expect(ladder.skill).toBe(SKILLS.length);
-      expect(orders.findIndex(({ skill }) => skill === SKILLS.length - 1)).toBeLessThan(20);
+      expect(orders.findIndex(({ skill }) => skill === SKILLS.length - 1)).toBeLessThan(40);
       expect(orders.some(({ kind }) => kind === "review")).toBe(true);
       for (const order of orders) {
         expect(SKILLS[order.skill]!.fits(order)).toBe(true);
@@ -105,6 +106,46 @@ describe("answers to choose from", () => {
   });
 });
 
+describe("the bigger skills", () => {
+  const at = (id: string) => SKILLS.findIndex((skill) => skill.id === id);
+
+  it("keep their places, so older saves mean the same", () => {
+    expect(SKILLS.map(({ id }) => id)).toEqual(["pay", "add-10", "add-20", "change-10", "change-20", "times", "add-100", "change-100", "share"]);
+  });
+
+  it("carry on for a player who had finished part 1", () => {
+    expect(nextOrder({ ...newLadder(), skill: 5, answered: 40 }, seeded(1))).toMatchObject({ skill: 5, rung: 0, kind: "climb" });
+  });
+
+  it("have the right answers", () => {
+    const answer = (id: string, a: number, b: number) => answerTo({ skill: at(id), a, b, rung: 1, kind: "climb" });
+    expect([answer("times", 4, 3), answer("add-100", 36, 25), answer("change-100", 100, 64), answer("share", 12, 3)]).toEqual([12, 61, 36, 4]);
+  });
+
+  it("offer fair choices, and help that ends on the answer", () => {
+    const random = seeded(11);
+    for (const id of ["times", "add-100", "change-100", "share"]) {
+      const skill = at(id);
+      for (let i = 0; i < 1500; i++) {
+        const order: Order = { skill, rung: i % 3, kind: "climb", ...SKILLS[skill]!.make(random, i % 3) };
+        expect(SKILLS[skill]!.fits(order)).toBe(true);
+        const answer = answerTo(order);
+        const choices = choicesFor(order, random);
+        expect(choices).toContain(answer);
+        expect(new Set(choices).size).toBe(order.rung === 0 ? 3 : 4);
+        expect(choices.every((n) => Number.isInteger(n) && n > 0)).toBe(true);
+
+        const guide = guideFor(order, { customer: "Poppy", names: ["rose", "tart"], plural: "roses", drawing: "" });
+        expect(guide.steps).toBeGreaterThan(0);
+        expect(guide.steps).toBeLessThanOrEqual(18);
+        const [reached] = guide.step(guide.steps);
+        expect(Number.parseInt(reached)).toBe(id === "change-100" ? order.a : answer);
+        for (let done = 0; done <= guide.steps; done++) expect(guide.picture(done)).not.toMatch(/NaN|undefined/);
+      }
+    }
+  });
+});
+
 describe("saved progress", () => {
   const fixture = JSON.parse(readFileSync("tests/fixtures/save-v1-bakery.json", "utf8"));
   const saved = fixture.games["royal-bakery"];
@@ -112,8 +153,11 @@ describe("saved progress", () => {
   it("comes back exactly", () => {
     expect(readBakery(JSON.parse(JSON.stringify(newBakery())))).toEqual(newBakery());
     const loaded = readSave(JSON.stringify(fixture), games);
-    expect(loaded).toMatchObject({ ok: true, save: { games: { "royal-bakery": saved } } });
-    expect(readBakery(saved)).toEqual(saved);
+    expect(loaded).toMatchObject({ ok: true, save: { games: { "royal-bakery": { ...saved, special: false } } } });
+    // Special orders came later, so this older file has none waiting.
+    expect(readBakery(saved)).toEqual({ ...saved, special: false });
+    const later = JSON.parse(readFileSync("tests/fixtures/save-v1-bakery-2.json", "utf8")).games["royal-bakery"];
+    expect(readBakery(later)).toEqual(later);
   });
 
   it("refuses what it cannot use, and replaces a damaged order", () => {

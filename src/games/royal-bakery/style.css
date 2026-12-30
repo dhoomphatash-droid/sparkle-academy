@@ -24,7 +24,7 @@
   min-height: 0;
   width: min(1100px, 100%);
   display: grid;
-  grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / 26% 1fr;
+  grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / 26% minmax(0, 1fr);
   gap: 4px 16px;
   padding: 8px 20px;
   border-radius: 28px;
@@ -32,7 +32,7 @@
 }
 .bakery .customer { grid-row: 1 / -1; min-height: 0; }
 .bakery .customer svg, .bakery .ware svg, .bakery .coins { display: block; width: 100%; height: 100%; }
-.bakery .wares { min-height: 0; display: flex; justify-content: center; gap: 28px; }
+.bakery .wares { min-width: 0; min-height: 0; display: flex; justify-content: center; gap: 28px; }
 .bakery .ware { position: relative; height: 100%; aspect-ratio: 1.5; }
 .bakery .ware svg { width: 67%; }
 .bakery .price {
@@ -50,6 +50,9 @@
 }
 .bakery .paid { height: 100%; display: flex; align-items: center; gap: 6px; font-size: 24px; }
 .bakery .paid svg { width: min(72px, 10vh); }
+.bakery .bunch { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+.bakery .bunch svg { flex: 0 1 min(100px, 13vh); min-width: 0; max-height: 100%; }
+.bakery .each { position: static; align-self: center; flex: none; }
 .bakery .sum { text-align: center; font-size: min(60px, 8vh); }
 .bakery .picture { min-height: 0; }
 .bakery .clickable { cursor: pointer; }
@@ -77,6 +80,22 @@
 .bakery .help-me { flex: none; min-height: 64px; background: #ffd36b; }
 .bakery .guide { width: 100%; }
 
+/* Special orders */
+.bakery .workbench { flex: 1; min-height: 0; width: min(1100px, 100%); display: flex; gap: 20px; padding: 10px 20px; border-radius: 28px; background: #fff8ec; }
+.bakery .canvas { flex: 1; min-width: 0; height: 100%; cursor: pointer; }
+.bakery .palette { flex: none; align-self: center; display: grid; grid-template-columns: repeat(2, min(104px, 14vh)); gap: 10px; }
+.bakery .piece-button { aspect-ratio: 1; padding: 6px; border: 4px solid #e8cdb6; border-radius: 22px; background: #fff; cursor: pointer; }
+.bakery .piece-button svg { display: block; width: 100%; }
+.bakery .piece-button[aria-pressed="true"] { border-color: var(--rose); background: #ffe3ec; }
+.bakery .undo { padding: 4px; font-size: 18px; line-height: 1.1; }
+.bakery .finished-work .palette { visibility: hidden; }
+.bakery .asking { flex: none; width: min(110px, 15vh); }
+.bakery .asking svg { display: block; width: 100%; }
+.bakery .give { flex: none; min-width: 0; min-height: 76px; padding: 8px 28px; font-size: 30px; }
+.bakery .give:disabled { background: #cdb9a8; box-shadow: none; color: #5b4636; cursor: default; }
+.bakery.making { padding-top: 10px; }
+.bakery .learned { margin-left: 28px; }
+
 /* The shop before opening, presents and closing time */
 .bakery.front { justify-content: center; gap: min(20px, 2.4vh); background: linear-gradient(#ffe0cc, #ffc9b0); font-size: 26px; }
 .bakery .skills { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -97,7 +116,7 @@
 .bakery .present svg, .bakery .gift svg { display: block; width: min(300px, 42vh); }
 
 @media (max-width: 1000px) {
-  .bakery .counter { grid-template-columns: 20% 1fr; padding: 6px 12px; }
+  .bakery .counter { grid-template-columns: 20% minmax(0, 1fr); padding: 6px 12px; }
   .bakery .guide { gap: 8px; }
   .bakery .guide > svg { width: 56px; }
   .bakery .speech { font-size: 21px; }
