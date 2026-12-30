@@ -2,17 +2,17 @@
 
 A game is one folder and one line in a list. The app takes care of the home screen, saving, the way back to the castle, sound controls and offline play.
 
-Using Claude? Open a session on this repository and say what you want, for example: "Add Royal Bakery, following docs/ADDING-A-GAME.md. Start with one playable round."
+Using Claude? Open a session on this repository and say what you want, for example: "Add Treasure Cave, following docs/ADDING-A-GAME.md. Start with one playable round."
 
 ## 1. Copy the example
 
 [`src/games/test-games/example.ts`](../src/games/test-games/example.ts) is the smallest complete maths game: it asks questions, saves, celebrates and reports to parents. The browser tests play it, so it always works.
 
-Copy it to a new folder, such as `src/games/royal-bakery/index.ts`. Then:
+Copy it to a new folder, such as `src/games/treasure-cave/index.ts`. Then:
 
 - Correct the import paths if your folder is at a different depth.
-- Export the game itself: `export const royalBakery: PlayableGame<BakeryProgress> = { … }`.
-- Give it an `id`, such as `royal-bakery`. **It is permanent**, because save files use it.
+- Export the game itself: `export const treasureCave: PlayableGame<CaveProgress> = { … }`.
+- Give it an `id`, such as `treasure-cave`. **It is permanent**, because save files use it.
 - Give it a `title` and an `icon` (SVG, 240 × 180).
 
 ## 2. Add it to the list
@@ -20,11 +20,11 @@ Copy it to a new folder, such as `src/games/royal-bakery/index.ts`. Then:
 In [`src/games/registry.ts`](../src/games/registry.ts):
 
 ```ts
-import { royalBakery } from "./royal-bakery";
+import { treasureCave } from "./treasure-cave";
 
 export const games: readonly Game[] = [
   magicGarden,
-  royalBakery,
+  treasureCave,
   // …
 ```
 

@@ -1,0 +1,188 @@
+import { readFile } from "node:fs/promises";
+import { type Page, expect, test } from "@playwright/test";
+
+interface Order { skill: number; a: number; b: number; rung: number }
+
+/** Opens the Bakery from the sample save, which also holds Magic Garden progress. */
+async function openAt(page: Page, order: Order | null, change = {}) {
+  const save = JSON.parse(await readFile("tests/fixtures/save-v1-bakery.json", "utf8"));
+  const bakery = save.games["royal-bakery"];
+  if (order) {
+    Object.assign(bakery.ladder, { skill: order.skill, rung: order.rung, again: [] });
+    bakery.current = { order: { kind: "climb", ...order }, items: order.skill === 1 || order.skill === 2 ? [0, 3] : [0], customer: 0, missed: false, helped: false };
+  }
+  Object.assign(bakery, change);
+  await page.addInitScript((text) => {
+    if (!localStorage.getItem("sparkle-academy-save")) localStorage.setItem("sparkle-academy-save", text);
+  }, JSON.stringify(save));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play" }).click();
+}
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("sparkle-academy-save")!).games);
+const status = (page: Page) => page.getByRole("status");
+const help = (page: Page) => page.getByRole("button", { name: "Help me" });
+const type = async (page: Page, n: number) => {
+  for (const digit of String(n)) await page.locator(`.pad [data-key="${digit}"]`).click();
+  await page.locator(".pad .ok").click();
+};
+const pay = async (page: Page, amount: number) => {
+  for (const value of [10, 5, 1]) {
+    for (; amount >= value; amount -= value) await page.locator(`[data-coin="${value}"]`).click();
+  }
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+};
+
+test("a new player starts by counting out coins", async ({ page }) => {
+  await openAt(page, null, { ladder: { skill: 0, rung: 0, answered: 0, missesInARow: 0, again: [], last: null, stats: {} }, coins: 0, goods: 6, served: 0, today: 0, days: 0, open: false, current: null });
+  await expect(page.getByRole("heading", { name: "Welcome to your shop!" })).toBeVisible();
+  await page.getByRole("button", { name: "Open the shop" }).click();
+  const price = Number(await page.locator(".price").textContent());
+  await page.locator('[data-coin="1"]').click();
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+  await expect(status(page)).toContainText(`We need ${price}. A few more!`);
+  await page.getByRole("button", { name: "Take one back" }).click();
+  await pay(page, price);
+  await expect(status(page)).toContainText("You kept trying!");
+  expect((await saved(page))["royal-bakery"].coins).toBe(price);
+});
+
+test("help with paying suggests one coin at a time", async ({ page }) => {
+  await openAt(page, { skill: 0, a: 16, b: 0, rung: 2 });
+  await help(page).click();
+  await expect(status(page)).toContainText("a gold 10");
+  await page.locator('[data-coin="10"]').click();
+  await expect(status(page)).toContainText("6 more to go. Try a silver 5.");
+  await page.locator('[data-coin="5"]').click();
+  await page.locator('[data-coin="1"]').click();
+  await expect(status(page)).toContainText("Now click Pay.");
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+  await expect(status(page)).toContainText("Asking is clever!");
+});
+
+test("help with adding counts on through ten, and she finishes the sum herself", async ({ page }) => {
+  await openAt(page, { skill: 2, a: 8, b: 5, rung: 1 });
+  await expect(page.locator(".sum")).toHaveText("8 + 5 = ?");
+  await expect(page.locator(".coin")).toHaveCount(0);
+  await help(page).click();
+  await expect(page.locator(".coin")).toHaveCount(13);
+  await page.getByRole("button", { name: "Next step" }).click();
+  await expect(status(page)).toContainText("Start at 8.");
+  const coins = page.locator(".coins");
+  await coins.click();
+  await coins.click();
+  await expect(status(page)).toContainText("10! That’s a full row.");
+  for (let i = 0; i < 3; i++) await coins.click();
+  await expect(status(page)).toContainText("So how many altogether?");
+  await page.locator('[data-answer="13"]').click();
+  await expect(status(page)).toContainText("Asking is clever! 8 and 5 make 13.");
+  const { ladder, coins: earned } = (await saved(page))["royal-bakery"];
+  expect(earned).toBe(118 + 13);
+  expect(ladder.again).toMatchObject([{ skill: 2, a: 8, b: 5 }]);
+  expect(ladder.stats["add-20"].helped).toBe(1);
+});
+
+test("help with change counts up from the bill", async ({ page }) => {
+  await openAt(page, { skill: 3, a: 10, b: 7, rung: 2 });
+  await expect(status(page)).toHaveText("The cupcake costs 7. Biscuit pays 10. How much change?");
+  await help(page).click();
+  await expect(status(page)).toContainText("Biscuit gave 10. The shop keeps 7.");
+  await page.getByRole("button", { name: "Next step" }).click();
+  for (let i = 0; i < 3; i++) await page.locator(".coins").click();
+  await expect(status(page)).toContainText("How many coins did you count?");
+  await type(page, 3);
+  await expect(status(page)).toContainText("10 take away 7 leaves 3.");
+});
+
+test("a wrong answer shows the coins and pauses, and two offer help", async ({ page }) => {
+  await openAt(page, { skill: 4, a: 20, b: 13, rung: 1 });
+  const wrong = page.locator('.choice:enabled:not([data-answer="7"])').first();
+  await wrong.click();
+  await expect(status(page)).toContainText("Not quite.");
+  await expect(page.locator(".coin")).toHaveCount(20);
+  await expect(page.locator(".choice:enabled")).toHaveCount(0);
+  await expect(page.locator(".choice:enabled")).toHaveCount(3);
+  await wrong.click();
+  await expect(status(page)).toContainText("Shall we do it together?");
+  await page.locator('[data-answer="7"]').click();
+  await expect(status(page)).toContainText("You kept trying!");
+});
+
+test("the fairy offers help after a long pause, without a clock", async ({ page }) => {
+  await page.clock.install();
+  await openAt(page, { skill: 2, a: 8, b: 5, rung: 1 });
+  await page.clock.runFor(20_000);
+  await expect(status(page)).not.toContainText("Stuck?");
+  await page.clock.runFor(6_000);
+  await expect(status(page)).toContainText("How much altogether? Stuck? Click Help me!");
+});
+
+test("closing the game keeps the same customer, and Magic Garden is untouched", async ({ page }) => {
+  await openAt(page, { skill: 2, a: 8, b: 5, rung: 1 });
+  const garden = (await saved(page))["magic-garden"];
+  await page.locator('.choice:not([data-answer="13"])').first().click();
+  await page.reload();
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect(page.locator(".sum")).toHaveText("8 + 5 = ?");
+  await page.locator('[data-answer="13"]').click();
+  await expect(status(page)).toContainText("You kept trying!");
+  await page.getByRole("button", { name: "Back to the castle" }).click();
+  await expect(page.locator(".game-card")).toHaveCount(2);
+  await expect(page.locator(".game-card").first()).toContainText("Magic Garden");
+  await expect(page.locator(".game-card").nth(1)).toContainText("Royal Bakery");
+  expect((await saved(page))["magic-garden"]).toEqual(garden);
+  await page.getByRole("button", { name: "Magic Garden" }).click();
+  await expect(page.locator(".garden")).toBeVisible();
+});
+
+test("the last sum of a skill, a gift, and the end of the day", async ({ page }) => {
+  await openAt(page, { skill: 2, a: 8, b: 5, rung: 2 }, { served: 7 });
+  await type(page, 13);
+  await expect(status(page)).toContainText("New skill! You can add up to 20!");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Open the present" }).click();
+  await expect(status(page)).toHaveText("Now you can sell a bluebell!");
+  await page.getByRole("button", { name: "Close the shop" }).click();
+  await expect(status(page)).toHaveText("What a day! You earned 30 royal coins.");
+  await page.getByRole("button", { name: "Finish the day" }).click();
+  await expect(page.locator(".skills .now")).toContainText("Change from 10");
+  expect((await saved(page))["royal-bakery"]).toMatchObject({ served: 0, days: 2, goods: 10, open: false });
+});
+
+test("parents see each skill and the help asked for", async ({ page }) => {
+  await openAt(page, null);
+  await page.getByRole("button", { name: "Back to the castle" }).click();
+  await page.getByRole("button", { name: "Grown-ups" }).click();
+  await page.getByRole("button", { name: "See progress and times" }).click();
+  await expect(page.getByRole("row", { name: /Add up to 10/ })).toHaveText(/✓ Learned.*7.*71%.*1/);
+});
+
+for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) {
+  test(`everything fits at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const fits = async (selectors: string[]) => {
+      for (const selector of selectors) {
+        for (const box of await page.locator(selector).all()) {
+          const { x, y, width: w, height: h } = (await box.boundingBox())!;
+          expect(Math.min(x, y), selector).toBeGreaterThanOrEqual(0);
+          expect(x + w, selector).toBeLessThanOrEqual(width);
+          expect(y + h, selector).toBeLessThanOrEqual(height);
+        }
+      }
+    };
+    await openAt(page, { skill: 4, a: 20, b: 13, rung: 2 });
+    await help(page).click();
+    await fits([".help-me", ".speech", ".pad button", ".coins", ".price", ".paid"]);
+    await page.getByRole("button", { name: "Next step" }).click();
+    await type(page, 7);
+    await fits([".speech", ".onward button"]);
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem("sparkle-academy-save")!);
+      Object.assign(save.games["royal-bakery"], { open: false, current: null });
+      localStorage.setItem("sparkle-academy-save", JSON.stringify(save));
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "Play" }).click();
+    await fits([".bakery h2", ".skills li", ".shelf", ".bakery .big-button"]);
+    expect((await page.locator(".bakery h2").boundingBox())!.y).toBeGreaterThan((await page.locator(".game header").boundingBox())!.height - 1);
+  });
+}
