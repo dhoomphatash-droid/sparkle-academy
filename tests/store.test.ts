@@ -80,3 +80,31 @@ test("the reminder appears a week after the last saved file", () => {
   store.markBackedUp(new Date(now + 8 * DAY));
   expect(store.backupDue(new Date(now + 9 * DAY))).toBe(false);
 });
+
+test("a tab that is behind never overwrites newer progress", () => {
+  let told = 0;
+  const behind = new Store(storage, testGames, () => told++);
+  behind.setPlayer(player);
+  const ahead = new Store(storage, testGames);
+  ahead.setProgress(one, { stars: 5 });
+
+  expect(behind.outdated).toBe(true);
+  behind.setProgress(one, { stars: 1 });
+  expect(told).toBe(1);
+  expect(new Store(storage, testGames).progressFor(one)).toEqual({ stars: 5 });
+
+  behind.refresh();
+  expect(behind.outdated).toBe(false);
+  behind.setProgress(one, { stars: 6 });
+  expect(new Store(storage, testGames).progressFor(one)).toEqual({ stars: 6 });
+  expect(told).toBe(1);
+});
+
+test("loading a file wins, even in a tab that is behind", () => {
+  const behind = new Store(storage, testGames);
+  behind.setPlayer(player);
+  const file = structuredClone(behind.save!);
+  new Store(storage, testGames).setProgress(one, { stars: 5 });
+  behind.replace({ ...file, games: { [one.id]: { stars: 9 } } });
+  expect(new Store(storage, testGames).progressFor(one)).toEqual({ stars: 9 });
+});

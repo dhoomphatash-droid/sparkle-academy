@@ -115,10 +115,37 @@ test("a second tab cannot overwrite newer progress", async ({ page, context }) =
   await other.getByRole("button", { name: "Play" }).click();
   await open(other, "Test Game One");
   await addStars(other, 2);
-  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
-  await page.getByRole("button", { name: "Play" }).click();
-  await stars(page).toHaveText("Stars: 2");
+  // The first tab may restart more than once, so press Play whenever it is back at the title.
+  await expect(async () => {
+    const play = page.getByRole("button", { name: "Play" });
+    if (await play.isVisible()) await play.click({ timeout: 1000 });
+    await stars(page).toHaveText("Stars: 2", { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
 });
+
+for (const [when, act] of [
+  ["when she comes back to it", (page: Page) => page.evaluate(() => void window.dispatchEvent(new Event("focus")))],
+  ["before it saves", (page: Page) => addStars(page, 1)],
+] as const) {
+  test(`a tab that missed the news from another tab finds out ${when}`, async ({ page, context }) => {
+    // Loses the browser's message that another tab saved.
+    await page.addInitScript(() => window.addEventListener("storage", (event) => event.stopImmediatePropagation()));
+    await begin(page);
+    await open(page, "Test Game One");
+    await addStars(page, 1);
+    const other = await context.newPage();
+    await other.goto("/");
+    await other.getByRole("button", { name: "Play" }).click();
+    await addStars(other, 2);
+    await stars(other).toHaveText("Stars: 3");
+    await stars(page).toHaveText("Stars: 1");
+
+    await act(page);
+    await page.getByRole("button", { name: "Play" }).click();
+    await stars(page).toHaveText("Stars: 3");
+    await stars(other).toHaveText("Stars: 3");
+  });
+}
 
 test("changing the princess keeps progress", async ({ page }) => {
   await begin(page);
