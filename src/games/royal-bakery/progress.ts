@@ -1,10 +1,13 @@
 import { CUSTOMERS } from "./customers";
 import { FIRST_GOODS, GOODS } from "./goods";
-import { type Ladder, type Order, isCount, isOrder, newLadder, readLadder } from "./ladder";
+import { type Ladder, type Order, isCount, isOrder, kindOf, newLadder, readLadder } from "./ladder";
 
 export const CUSTOMERS_PER_DAY = 8;
 /** A gift arrives after these many customers, to break up the sums. */
 export const GIFTS: readonly number[] = [4, 8];
+
+/** After these many customers, someone asks for something to decorate. */
+export const SPECIAL_AFTER = 6;
 
 export interface Current {
   order: Order;
@@ -27,13 +30,15 @@ export interface BakeryProgress {
   days: number;
   /** A gift is waiting to be opened. */
   gift: boolean;
+  /** A special order is waiting to be made. */
+  special: boolean;
   open: boolean;
   /** The customer at the counter, so closing the game can't be used to skip one. */
   current: Current | null;
 }
 
 export function newBakery(): BakeryProgress {
-  return { ladder: newLadder(), coins: 0, goods: FIRST_GOODS, served: 0, today: 0, days: 0, gift: false, open: false, current: null };
+  return { ladder: newLadder(), coins: 0, goods: FIRST_GOODS, served: 0, today: 0, days: 0, gift: false, special: false, open: false, current: null };
 }
 
 export function readBakery(raw: unknown): BakeryProgress | undefined {
@@ -43,7 +48,7 @@ export function readBakery(raw: unknown): BakeryProgress | undefined {
   const { coins, goods, served, today, days } = saved;
   if (!ladder || !isCount(coins) || !isCount(goods) || !isCount(served) || !isCount(today) || !isCount(days)) return undefined;
   if (served > CUSTOMERS_PER_DAY || goods < FIRST_GOODS || goods > GOODS.length) return undefined;
-  return { ladder, coins, goods, served, today, days, gift: saved.gift === true, open: saved.open === true, current: readCurrent(saved.current) };
+  return { ladder, coins, goods, served, today, days, gift: saved.gift === true, special: saved.special === true, open: saved.open === true, current: readCurrent(saved.current) };
 }
 
 /** A damaged order is simply replaced by a new one. */
@@ -60,5 +65,5 @@ function readCurrent(raw: unknown): Current | null {
 
 /** Adding needs two things to buy. */
 export function itemsNeeded(skill: number): number {
-  return skill === 1 || skill === 2 ? 2 : 1;
+  return kindOf(skill) === "add" ? 2 : 1;
 }

@@ -8,7 +8,7 @@ A free, open-source browser game world where kids learn maths by growing magic g
 
 ## Royal Bakery
 
-Serve unicorns, fairies and bunnies in a shop of cakes and flowers. Children count out royal coins, add up orders and give change in their heads, moving up as they are ready. A Help me button walks them through any sum, one step at a time.
+Serve unicorns, fairies and bunnies in a shop of cakes and flowers. Children count out royal coins, add up orders, give change, multiply and share equally in their heads, moving up as they are ready. In between, they decorate cakes and make bouquets. A Help me button walks them through any sum, one step at a time.
 
 ## Magic Garden
 

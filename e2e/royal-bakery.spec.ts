@@ -9,7 +9,7 @@ async function openAt(page: Page, order: Order | null, change = {}) {
   const bakery = save.games["royal-bakery"];
   if (order) {
     Object.assign(bakery.ladder, { skill: order.skill, rung: order.rung, again: [] });
-    bakery.current = { order: { kind: "climb", ...order }, items: order.skill === 1 || order.skill === 2 ? [0, 3] : [0], customer: 0, missed: false, helped: false };
+    bakery.current = { order: { kind: "climb", ...order }, items: [1, 2, 6].includes(order.skill) ? [0, 3] : [0], customer: 0, missed: false, helped: false };
   }
   Object.assign(bakery, change);
   await page.addInitScript((text) => {
@@ -93,6 +93,80 @@ test("help with change counts up from the bill", async ({ page }) => {
   await expect(status(page)).toContainText("10 take away 7 leaves 3.");
 });
 
+/** Clicks through Help me to the end of the counting. */
+async function countAll(page: Page, clicks: number) {
+  await help(page).click();
+  await page.getByRole("button", { name: "Next step" }).click();
+  for (let i = 0; i < clicks; i++) await page.locator(".coins").click();
+}
+
+test("help with multiplying counts in groups", async ({ page }) => {
+  await openAt(page, { skill: 5, a: 4, b: 3, rung: 1 });
+  await expect(status(page)).toHaveText("Biscuit wants 4 cupcakes. They cost 3 each. How much altogether?");
+  await expect(page.locator(".sum")).toHaveText("4 × 3 = ?");
+  await expect(page.locator(".bunch svg")).toHaveCount(4);
+  for (const cake of await page.locator(".bunch svg").all()) expect((await cake.boundingBox())!.width).toBeGreaterThan(40);
+  await countAll(page, 4);
+  await expect(page.locator(".group.done text").last()).toHaveText("12");
+  await page.locator('[data-answer="12"]').click();
+  await expect(status(page)).toContainText("4 times 3 makes 12.");
+});
+
+test("help with big sums counts on in tens, then ones", async ({ page }) => {
+  await openAt(page, { skill: 6, a: 36, b: 25, rung: 2 });
+  await countAll(page, 2);
+  await expect(status(page)).toContainText("56 Keep going!");
+  for (let i = 0; i < 5; i++) await page.locator(".coins").click();
+  await expect(status(page)).toContainText("61! So how many altogether?");
+  await type(page, 61);
+  await expect(status(page)).toContainText("36 and 25 make 61.");
+});
+
+test("help with change from 100 counts up to the next ten first", async ({ page }) => {
+  await openAt(page, { skill: 7, a: 100, b: 64, rung: 2 });
+  await countAll(page, 6);
+  await expect(status(page)).toContainText("70 Keep going!");
+  for (let i = 0; i < 3; i++) await page.locator(".coins").click();
+  await expect(status(page)).toContainText("You counted 3 tens and 6 ones. How much is that?");
+  await type(page, 36);
+  await expect(status(page)).toContainText("100 take away 64 leaves 36.");
+});
+
+test("help with sharing puts one in every box each time", async ({ page }) => {
+  await openAt(page, { skill: 8, a: 12, b: 3, rung: 1 });
+  await help(page).click();
+  await expect(page.locator(".shared")).toHaveCount(0);
+  await page.getByRole("button", { name: "Next step" }).click();
+  await page.locator(".coins").click();
+  await expect(status(page)).toContainText("1 in each box. 9 left to share.");
+  for (let i = 0; i < 3; i++) await page.locator(".coins").click();
+  await expect(page.locator(".shared")).toHaveCount(12);
+  await page.locator('[data-answer="4"]').click();
+  await expect(status(page)).toContainText("12 shared between 3 is 4 each.");
+});
+
+test("a special order can be made any way she likes, and waits if she leaves", async ({ page }) => {
+  await openAt(page, { skill: 5, a: 4, b: 3, rung: 1 }, { served: 5, days: 1 });
+  await page.locator('[data-answer="12"]').click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(status(page)).toContainText("bouquet");
+  await page.reload();
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect(page.getByRole("button", { name: "All done!" })).toBeDisabled();
+  const canvas = page.locator(".canvas");
+  await canvas.click();
+  await page.getByRole("button", { name: "sunflower" }).click();
+  await canvas.click({ position: { x: 5, y: 5 } });
+  await expect(page.locator(".added > g")).toHaveCount(2);
+  await page.getByRole("button", { name: "Take one off" }).click();
+  await expect(page.locator(".added > g")).toHaveCount(1);
+  await page.getByRole("button", { name: "All done!" }).click();
+  await expect(status(page)).toContainText("loves your bouquet!");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.locator(".counter")).toBeVisible();
+  expect((await saved(page))["royal-bakery"]).toMatchObject({ served: 6, special: false });
+});
+
 test("a wrong answer shows the coins and pauses, and two offer help", async ({ page }) => {
   await openAt(page, { skill: 4, a: 20, b: 13, rung: 1 });
   const wrong = page.locator('.choice:enabled:not([data-answer="7"])').first();
@@ -153,7 +227,7 @@ test("parents see each skill and the help asked for", async ({ page }) => {
   await page.getByRole("button", { name: "Back to the castle" }).click();
   await page.getByRole("button", { name: "Grown-ups" }).click();
   await page.getByRole("button", { name: "See progress and times" }).click();
-  await expect(page.getByRole("row", { name: /Add up to 10/ })).toHaveText(/✓ Learned.*7.*71%.*1/);
+  await expect(page.getByRole("row", { name: /Add up to 10 / })).toHaveText(/✓ Learned.*7.*71%.*1/);
 });
 
 for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) {
@@ -175,6 +249,24 @@ for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) 
     await page.getByRole("button", { name: "Next step" }).click();
     await type(page, 7);
     await fits([".speech", ".onward button"]);
+    const reopen = async (change: object) => {
+      await page.evaluate((c) => {
+        const save = JSON.parse(localStorage.getItem("sparkle-academy-save")!);
+        Object.assign(save.games["royal-bakery"], c);
+        localStorage.setItem("sparkle-academy-save", JSON.stringify(save));
+      }, change);
+      await page.reload();
+      await page.getByRole("button", { name: "Play" }).click();
+    };
+    for (const order of [{ skill: 5, a: 9, b: 10 }, { skill: 6, a: 65, b: 29 }, { skill: 7, a: 100, b: 11 }, { skill: 8, a: 50, b: 5 }]) {
+      await reopen({ current: { order: { ...order, rung: 2, kind: "climb" }, items: order.skill === 6 ? [10, 9] : [10], customer: 3, missed: false, helped: false } });
+      await fits([".help-me", ".speech", ".pad button", ".price", ".wares svg"]);
+      await help(page).click();
+      await fits([".help-me", ".speech", ".pad button", ".coins", ".sum"]);
+    }
+    await reopen({ current: null, special: true });
+    await fits([".canvas", ".palette button", ".give", ".speech"]);
+    await reopen({ special: false });
     await page.evaluate(() => {
       const save = JSON.parse(localStorage.getItem("sparkle-academy-save")!);
       Object.assign(save.games["royal-bakery"], { open: false, current: null });

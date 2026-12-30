@@ -4,11 +4,13 @@ import type { GameContext } from "../../core/game";
 import { shuffle } from "../../core/maths/facts";
 import { numberPad } from "../../core/number-pad";
 import { playSound } from "../../core/sound";
-import { COINS, COIN_NAMES, type CoinValue, coin, coinPicture, coinRows, countFrom, toCount } from "./coins";
+import { COINS, COIN_NAMES, type CoinValue, coin, coinPicture, paidWith } from "./coins";
 import { CUSTOMERS } from "./customers";
 import { GOODS } from "./goods";
-import { NUMBER_PAD, type Result, SKILLS, WITH_COINS, answerTo, choicesFor, isChange, isPaying, nextOrder, recordResult } from "./ladder";
-import { type BakeryProgress, CUSTOMERS_PER_DAY, type Current, GIFTS, itemsNeeded } from "./progress";
+import { guideFor } from "./guide";
+import { NUMBER_PAD, type Result, SKILLS, WITH_COINS, answerTo, choicesFor, kindOf, nextOrder, recordResult } from "./ladder";
+import { type BakeryProgress, CUSTOMERS_PER_DAY, type Current, GIFTS, SPECIAL_AFTER, itemsNeeded } from "./progress";
+import { SPECIALS, decorate } from "./special";
 
 const PRAISE = ["Thank you!", "Perfect!", "You did it!", "Wonderful!", "Hooray!"];
 /** After a wrong answer, time to look at the coins before trying again. */
@@ -21,6 +23,10 @@ const MOST_COINS = 20;
 
 const drawingOf = (drawing: string) => `<svg viewBox="-64 -66 128 128" aria-hidden="true">${drawing}</svg>`;
 const goodPicture = (item: number) => `<svg viewBox="-56 -56 112 112" aria-hidden="true">${GOODS[item]!.drawing}</svg>`;
+
+const BOX = `<svg viewBox="-56 -56 112 112" aria-hidden="true"><path d="M-44 -24 V36 q0 8 8 8 H36 q8 0 8 -8 V-24" fill="#ffe3ec" stroke="#c2477f" stroke-width="7" stroke-linecap="round"/></svg>`;
+/** The shop's sign shows this many skills at once, around the one she is learning. */
+const SKILLS_SHOWN = 5;
 
 /** Runs the shop, one day of customers after another. Returns a function that stops the game. */
 export function playBakery(host: HTMLElement, { progress, save }: GameContext<BakeryProgress>): () => void {
@@ -48,6 +54,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
     clearTimeout(stuck);
     if (!progress.open) return showShop();
     if (progress.gift) return openGift();
+    if (progress.special) return makeSpecial();
     if (progress.served >= CUSTOMERS_PER_DAY) return closeShop();
     progress.current ??= newCustomer();
     save(progress);
@@ -73,13 +80,25 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
     const customer = CUSTOMERS[current.customer]!;
     const [firstName] = customer.name.split(" ") as [string];
     const names = current.items.map((item) => GOODS[item]!.name);
-    const prices = isChange(skill) ? [b] : [a, b];
-    const paying = isPaying(skill);
-    const question = paying
-      ? `${firstName} wants a ${names[0]}. Count out ${a} coins!`
-      : isChange(skill)
-        ? `The ${names[0]} costs ${b}. ${firstName} pays ${a}. How much change?`
-        : `${firstName} wants a ${names[0]} and a ${names[1]}. How much altogether?`;
+    const { plural, drawing } = GOODS[current.items[0]!]!;
+    const kind = kindOf(skill);
+    const paying = kind === "pay";
+    const { question, sign, fact, bill } = {
+      pay: { question: `${firstName} wants a ${names[0]}. Count out ${a} coins!`, sign: "", fact: `That makes ${a}.`, bill: a },
+      add: { question: `${firstName} wants a ${names[0]} and a ${names[1]}. How much altogether?`, sign: "+", fact: `${a} and ${b} make ${answer}.`, bill: answer },
+      change: { question: `The ${names[0]} costs ${b}. ${firstName} pays ${a}. How much change?`, sign: "−", fact: `${a} take away ${b} leaves ${answer}.`, bill: b },
+      times: { question: `${firstName} wants ${a} ${plural}. They cost ${b} each. How much altogether?`, sign: "×", fact: `${a} times ${b} makes ${answer}.`, bill: answer },
+      share: { question: `Share ${a} ${plural} equally between ${b} boxes. How many in each?`, sign: "÷", fact: `${a} shared between ${b} is ${answer} each.`, bill: a },
+    }[kind];
+    const guide = paying ? null : guideFor(order, { customer: firstName, names, plural, drawing });
+    const priced = (item: number, label: string | number) => `<div class="ware">${goodPicture(item)}<span class="price">${label}</span></div>`;
+    const wares = {
+      pay: () => priced(current.items[0]!, a),
+      add: () => priced(current.items[0]!, a) + priced(current.items[1]!, b),
+      change: () => `${priced(current.items[0]!, b)}<div class="paid"><span>pays</span>${paidWith(a).map(coinPicture).join("")}</div>`,
+      times: () => `<div class="bunch">${goodPicture(current.items[0]!).repeat(a)}</div><span class="price each">${b} each</span>`,
+      share: () => `${priced(current.items[0]!, a)}<div class="bunch">${BOX.repeat(b)}</div>`,
+    }[kind]();
 
     host.innerHTML = `
       <div class="bakery serving">
@@ -87,10 +106,9 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
         <div class="counter">
           <div class="customer">${drawingOf(customer.drawing)}</div>
           <div class="wares">
-            ${current.items.map((item, i) => `<div class="ware">${goodPicture(item)}<span class="price">${prices[i]}</span></div>`).join("")}
-            ${isChange(skill) ? `<div class="paid"><span>pays</span>${Array.from({ length: a / 10 }, () => coinPicture(10)).join("")}</div>` : ""}
+            ${wares}
           </div>
-          <p class="sum">${paying ? "" : `${a} ${isChange(skill) ? "−" : "+"} ${b} = <span class="answer">?</span>`}</p>
+          <p class="sum">${paying ? "" : `${a} ${sign} ${b} = <span class="answer">?</span>`}</p>
           <div class="picture"></div>
         </div>
         <div class="guide">
@@ -122,7 +140,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
     };
     const showCoins = (counted: number | null) => {
       stage.classList.add("counting");
-      picture.innerHTML = coinRows(order, counted);
+      if (guide) picture.innerHTML = guide.picture(counted);
     };
 
     let misses = 0;
@@ -142,8 +160,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
         announce("hint", `That makes ${given}.`, misses > 1 && !guided ? "Shall we do it together? Click Help me!" : `We need ${a}. ${gap}`);
       } else {
         if (counted === null) showCoins(null);
-        const hint = isChange(skill) ? "The coins with no tick are the change." : "Count all the coins!";
-        announce("hint", "Not quite.", misses > 1 && counted === null ? "Shall we do it together? Click Help me!" : hint);
+        announce("hint", "Not quite.", misses > 1 && counted === null ? "Shall we do it together? Click Help me!" : guide!.hint);
         lookFirst();
       }
       if (misses > 1) help.classList.add("nudge");
@@ -175,16 +192,15 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       const before = progress.ladder.skill;
       progress.ladder = recordResult(progress.ladder, order, result);
       const climbed = progress.ladder.skill > before;
-      const bill = isChange(skill) ? b : a + b;
       progress.coins += bill;
       progress.today += bill;
       progress.served += 1;
       progress.gift = GIFTS.includes(progress.served);
+      progress.special = progress.served === SPECIAL_AFTER;
       progress.current = null;
       save(progress);
 
       const praise = climbed ? "New skill!" : result === "right" ? PRAISE[progress.served % PRAISE.length]! : result === "helped" ? "Asking is clever!" : "You kept trying!";
-      const fact = paying ? `That makes ${a}.` : isChange(skill) ? `${a} take away ${b} leaves ${answer}.` : `${a} and ${b} make ${answer}.`;
       announce("good", praise, climbed ? `You can ${SKILLS[before]!.name.toLowerCase().replace(/^change/, "give change")}!` : fact);
       const show = climbed ? "fireworks" : result === "right" ? nextShow() : "thumbs-up";
       celebrate(stage, show, climbed ? "big" : "small");
@@ -267,29 +283,22 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       }
     };
 
-    /** Help with adding and change, one small step at a time. She can answer whenever she's ready. */
-    const from = countFrom(order);
-    const toDo = toCount(order);
+    /** Help with a sum, one small step at a time. She can answer whenever she's ready. */
     const startCounting = () => {
-      if (counted !== null) return;
+      if (counted !== null || !guide) return;
       counted = 0;
       help.remove();
       showCoins(counted);
       picture.classList.add("clickable");
-      announce("hint", `Start at ${from}.`, isChange(skill) ? `Click the coins to count up to ${a}!` : "Click the other coins to count on!");
+      announce("hint", ...guide.start);
     };
     const countOne = () => {
-      if (counted === null || counted >= toDo) return;
+      if (counted === null || !guide || counted >= guide.steps) return;
       counted += 1;
       showCoins(counted);
       playSound("plant");
-      const reached = from + counted;
-      if (counted === toDo) {
-        picture.classList.remove("clickable");
-        if (isChange(skill)) announce("hint", `${reached}!`, "How many coins did you count?");
-        else announce("hint", `${reached}!`, "So how many altogether?");
-      } else if (reached === 10) announce("hint", "10! That’s a full row.", "Keep going!");
-      else announce("hint", `${reached}`, "Keep going!");
+      if (counted === guide.steps) picture.classList.remove("clickable");
+      announce("hint", ...guide.step(counted));
     };
     picture.addEventListener("click", countOne);
 
@@ -303,9 +312,8 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
         help.remove();
         return drawTray();
       }
-      showCoins(null);
-      if (isChange(skill)) announce("hint", `${firstName} gave ${a}.`, `The shop keeps ${b}. We give back the rest!`);
-      else announce("hint", "Look at the coins!", `${a} for the ${names[0]}, and ${b} for the ${names[1]}.`);
+      showCoins(guide!.first);
+      announce("hint", ...guide!.look);
       help.dataset.step = "2";
       help.textContent = "Next step";
       help.classList.add("nudge");
@@ -336,11 +344,13 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
   /** Before opening: what she can do, what she's learning and what the shop sells. */
   function showShop(): void {
     const { skill } = progress.ladder;
+    const first = Math.max(0, Math.min(skill - 2, SKILLS.length - SKILLS_SHOWN));
     host.innerHTML = `
       <div class="bakery front">
         <h2>${progress.days === 0 ? "Welcome to your shop!" : "Ready for a new day?"}</h2>
         <ol class="skills">
-          ${SKILLS.map(({ name }, i) => {
+          ${SKILLS.slice(first, first + SKILLS_SHOWN).map(({ name }, place) => {
+            const i = first + place;
             const state = i < skill ? "done" : i === skill ? "now" : "later";
             return `<li class="${state}"><span class="badge">${state === "done" ? "★" : i + 1}</span>${name}<span class="state">${{ done: "Done!", now: "Now", later: "Later" }[state]}</span></li>`;
           }).join("")}
@@ -348,7 +358,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
         <div class="shelf" role="img" aria-label="The shop sells ${progress.goods} of ${GOODS.length} treats">
           ${GOODS.map((_, i) => (i < progress.goods ? `<div>${goodPicture(i)}</div>` : `<div class="unknown">?</div>`)).join("")}
         </div>
-        <p class="earned">${coinSvg()} Royal coins: ${progress.coins}</p>
+        <p class="earned">${coinSvg()} Royal coins: ${progress.coins}<span class="learned">★ Skills: ${skill} of ${SKILLS.length}</span></p>
         <button class="big-button" type="button">Open the shop</button>
       </div>`;
     host.querySelector("button")!.addEventListener("click", () => {
@@ -389,6 +399,48 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       host.querySelector(".onward")!.innerHTML = `<button class="big-button" type="button">${progress.served < CUSTOMERS_PER_DAY ? "Back to the shop" : "Close the shop"}</button>`;
       host.querySelector(".onward button")!.addEventListener("click", next);
     });
+  }
+
+  /** A rest from sums: she decorates a cake or fills a bouquet, on alternate days. */
+  function makeSpecial(): void {
+    const special = SPECIALS[progress.days % SPECIALS.length]!;
+    const customer = CUSTOMERS[progress.days % CUSTOMERS.length]!;
+    const [firstName] = customer.name.split(" ") as [string];
+    host.innerHTML = `
+      <div class="bakery making">
+        <div class="workbench"></div>
+        <div class="guide">
+          <div class="asking">${drawingOf(customer.drawing)}</div>
+          <p class="speech" role="status">${firstName} ${special.ask}</p>
+          <button class="big-button give" type="button" disabled>All done!</button>
+        </div>
+      </div>`;
+    const stage = host.querySelector<HTMLElement>(".bakery")!;
+    const speech = host.querySelector<HTMLElement>(".speech")!;
+    const give = host.querySelector<HTMLButtonElement>(".give")!;
+    const bench = host.querySelector<HTMLElement>(".workbench")!;
+    decorate(bench, special, (count) => {
+      playSound("plant");
+      give.disabled = count === 0;
+    });
+    give.addEventListener(
+      "click",
+      () => {
+        progress.special = false;
+        save(progress);
+        bench.classList.add("finished-work");
+        bench.inert = true;
+        speech.classList.add("good");
+        speech.innerHTML = `<strong>Wow!</strong> ${firstName} loves your ${special.name}!`;
+        celebrate(stage, "butterflies", "big");
+        playSound("finish");
+        give.textContent = "Next";
+        give.disabled = true;
+        setTimeout(() => (give.disabled = false), SETTLE_MS);
+        give.addEventListener("click", next);
+      },
+      { once: true },
+    );
   }
 
   function closeShop(): void {

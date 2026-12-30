@@ -1,40 +1,43 @@
-import { type Order, isChange } from "./ladder";
+import { type Order, kindOf } from "./ladder";
 
 const LOOKS = {
   1: { size: 25, fill: "#c98350", edge: "#8a4f27" },
   5: { size: 30, fill: "#d9dfe8", edge: "#7f8a99" },
   10: { size: 35, fill: "#ffd36b", edge: "#b87f00" },
+  50: { size: 36, fill: "#ff9db8", edge: "#a33d5c" },
+  100: { size: 37, fill: "#bfe6ff", edge: "#2f7fae" },
 } as const;
 export type CoinValue = keyof typeof LOOKS;
+/** The coins she pays with. Customers also bring bigger ones. */
 export const COINS: readonly CoinValue[] = [1, 5, 10];
-export const COIN_NAMES: Record<CoinValue, string> = { 1: "bronze", 5: "silver", 10: "gold" };
+export const COIN_NAMES: Record<CoinValue, string> = { 1: "bronze", 5: "silver", 10: "gold", 50: "ruby", 100: "diamond" };
+
+/** What a customer hands over: one big coin, or gold ones. */
+export const paidWith = (amount: number): CoinValue[] => (amount === 50 || amount === 100 ? [amount] : Array<CoinValue>(amount / 10).fill(10));
 
 /** A royal coin: each value has its own number, size and colour. */
 export function coin(value: CoinValue, x = 0, y = 0): string {
   const { size, fill, edge } = LOOKS[value];
+  const text = value === 100 ? 28 : size;
   return `<g transform="translate(${x} ${y})"><circle r="${size - 2}" fill="${fill}" stroke="${edge}" stroke-width="4"/>
-    <text y="${size * 0.36}" text-anchor="middle" font-size="${size}" font-weight="800" fill="#3a1d12">${value}</text></g>`;
+    <text y="${text * 0.36}" text-anchor="middle" font-size="${text}" font-weight="800" fill="#3a1d12">${value}</text></g>`;
 }
 
 export const coinPicture = (value: CoinValue) => `<svg viewBox="-38 -38 76 76" aria-hidden="true">${coin(value)}</svg>`;
 
 const CELL = 58;
-const ACROSS = 10;
-
-/** How many coins she clicks when counting along. */
-export const toCount = ({ skill, a, b }: Order) => (isChange(skill) ? a - b : b);
-/** The number she counts on from. */
-export const countFrom = ({ skill, a, b }: Order) => (isChange(skill) ? b : a);
+export const COINS_ACROSS = 10;
+const ACROSS = COINS_ACROSS;
 
 /**
- * Bronze coins in rows of ten. The first group is what she starts from: the
+ * Sums up to 20: bronze coins in rows of ten. The first group is what she starts from: the
  * first price, or the bill. The second is what gets counted. Null means just
  * looking; a number means she is counting along and has done that many.
  */
 export function coinRows(order: Order, counted: number | null): string {
-  const first = countFrom(order);
-  const all = first + toCount(order);
-  const paidFor = isChange(order.skill);
+  const paidFor = kindOf(order.skill) === "change";
+  const first = paidFor ? order.b : order.a;
+  const all = paidFor ? order.a : order.a + order.b;
   const coins = Array.from({ length: all }, (_, i) => {
     const column = i % ACROSS;
     const x = column * CELL + (column >= 5 ? 16 : 0) + CELL / 2;
