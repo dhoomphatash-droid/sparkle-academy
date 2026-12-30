@@ -165,3 +165,12 @@ How it works:
 ### Two tabs
 - A tab reloads when the browser says another tab saved. That message can be missed while the tab is still loading (seen once, in Firefox on GitHub). The tab could then save over the newest answers.
 - `Store` now compares what is stored with what it last saw: on focus, on Play and before every save. If it is behind, it restarts instead of saving. Loading a file always wins.
+
+### Phones
+
+The owner tried the game on an iPhone: Next was off the edge of the screen, and nothing said how to decorate the cake.
+
+- Both games and every other screen now fit phones, upright and sideways. The phone rules are at the end of each stylesheet's own section, and computer layouts are unchanged. `e2e/phone.spec.ts` taps through both games.
+- Once she is right, the wrong answers disappear on phones to make room for Next.
+- Special orders say what to do at each step, show a faint piece where it goes, and allow dragging. **All done!** explains what is missing instead of being switched off.
+- Lesson: a switched-off button needs a visible reason.

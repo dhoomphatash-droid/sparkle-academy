@@ -211,8 +211,7 @@ export function playGarden(host: HTMLElement, { progress, save }: GameContext<Ga
       find(".buds").innerHTML = buds();
       if (progress.done === QUESTIONS_PER_GARDEN) find(".change").remove();
       onward("Next", next);
-      if (button) return;
-      // Next appears near the pad's OK, so a double click must not skip the celebration.
+      // Next appears near the button just clicked, so a double click must not skip the celebration.
       const nextButton = find<HTMLButtonElement>(".onward button");
       nextButton.disabled = true;
       setTimeout(() => (nextButton.disabled = false), 600);

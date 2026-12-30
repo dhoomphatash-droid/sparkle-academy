@@ -93,13 +93,15 @@
 .bakery .palette { flex: none; align-self: center; display: grid; grid-template-columns: repeat(2, min(104px, 14vh)); gap: 10px; }
 .bakery .piece-button { aspect-ratio: 1; padding: 6px; border: 4px solid #e8cdb6; border-radius: 22px; background: #fff; cursor: pointer; }
 .bakery .piece-button svg { display: block; width: 100%; }
+.bakery .piece-button { touch-action: none; } /* So a piece can be dragged with a finger. */
+.bakery .ghost { pointer-events: none; }
 .bakery .piece-button[aria-pressed="true"] { border-color: var(--rose); background: #ffe3ec; }
 .bakery .undo { padding: 4px; font-size: 18px; line-height: 1.1; }
 .bakery .finished-work .palette { visibility: hidden; }
 .bakery .asking { flex: none; width: min(110px, 15vh); }
 .bakery .asking svg { display: block; width: 100%; }
 .bakery .give { flex: none; min-width: 0; min-height: 76px; padding: 8px 28px; font-size: 30px; }
-.bakery .give:disabled { background: #cdb9a8; box-shadow: none; color: #5b4636; cursor: default; }
+.bakery .give:not(.ready), .bakery .give:disabled { background: #cdb9a8; box-shadow: none; color: #5b4636; cursor: default; }
 .bakery.making { padding-top: 10px; }
 .bakery .learned { margin-left: 28px; }
 
@@ -163,6 +165,96 @@
   .bakery .skills li { padding: 6px 4px; }
   .bakery .badge { width: 40px; height: 40px; font-size: 24px; line-height: 40px; }
   .bakery .shelf { padding: 6px 14px; }
+}
+
+/* Phones, held either way */
+@media (max-width: 640px), (max-height: 480px) {
+  .bakery { gap: 6px; padding: 0 10px 14px; }
+  .bakery .queue svg { width: 26px; }
+  .bakery .guide > svg { width: 44px; }
+  .bakery .speech { font-size: 18px; }
+  .bakery .speech strong { font-size: 22px; }
+  .bakery .help-me { min-height: 52px; padding: 4px 10px; font-size: 17px; }
+  .bakery .wares { gap: 8px; }
+  .bakery .ware { flex: 0 1 150px; min-width: 0; height: auto; max-height: 100%; aspect-ratio: 1.3; align-self: center; }
+  .bakery .price { padding: 0 6px; border-width: 3px; border-radius: 12px; font-size: 24px; }
+  .bakery .paid { font-size: 18px; }
+  .bakery .paid svg { width: 48px; }
+  .bakery .purse { flex-wrap: wrap; gap: 10px; }
+  .bakery .purse .big-button { padding: 4px 16px; font-size: 22px; }
+  .bakery .purse .pay { font-size: 26px; }
+  .bakery .coin-button { width: 64px; height: 64px; }
+
+  .bakery.front { justify-content: safe center; gap: 10px; overflow: auto; font-size: 19px; }
+  .bakery h2 { flex: none; font-size: 26px; }
+  .bakery .badge { width: 34px; height: 34px; font-size: 20px; line-height: 34px; }
+  .bakery .skills { justify-content: center; gap: 8px; }
+  .bakery .skills li { padding: 6px 4px; font-size: 16px; }
+  .bakery .state { font-size: 15px; }
+  .bakery .earned { flex-wrap: wrap; justify-content: center; }
+  .bakery .earned svg { width: 34px; }
+  .bakery .learned { margin-left: 12px; }
+  .bakery .sum { white-space: nowrap; }
+  /* Always in reach, however long the page is. */
+  .bakery.front > .front-actions { position: sticky; z-index: 1; bottom: 0; gap: 12px; }
+  .bakery .spend { min-height: 64px; }
+  .bakery .front-actions .open { min-width: 0; padding: 6px 20px; font-size: 26px; }
+
+  .bakery .workbench { gap: 10px; padding: 8px; }
+  .bakery .asking { width: 56px; }
+  .bakery .piece-button { padding: 3px; border-width: 3px; border-radius: 16px; }
+  .bakery .undo { font-size: 15px; }
+  .bakery .give { min-height: 60px; padding: 6px 16px; font-size: 22px; }
+
+  .bakery.shopping { padding-top: 6px; }
+  .bakery .slots { gap: 4px; }
+  .bakery .slots button { min-height: 44px; padding: 2px 7px; font-size: 15px; }
+  .bakery .shop-floor { gap: 8px; }
+  .bakery .preview { border-width: 4px; border-radius: 20px; }
+  .bakery .offers { gap: 6px; }
+  .bakery .offer { grid-template: minmax(0, 1fr) auto auto / 1fr; gap: 0; padding: 5px 8px; border-width: 3px; border-radius: 16px; font-size: 15px; }
+  .bakery .shop-bottom { min-height: 72px; gap: 8px; }
+  .bakery .shop-bottom .big-button { min-height: 60px; padding: 4px 16px; font-size: 22px; }
+}
+
+/* Held upright */
+@media (max-width: 640px) and (min-height: 481px) {
+  .bakery .counter { grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / 28% minmax(0, 1fr); gap: 4px 8px; padding: 8px 10px; }
+  .bakery .customer { grid-row: 1; }
+  .bakery .sum, .bakery .picture { grid-column: 1 / -1; }
+  .bakery .sum { font-size: min(52px, 13vw); }
+  .bakery .counter:has(.picture:empty) .sum { font-size: 16vw; }
+  .bakery .skills { flex-wrap: wrap; }
+  .bakery .skills li { width: calc(33% - 8px); }
+  .bakery .shelf { width: 100%; max-width: 420px; grid-template-columns: repeat(6, 1fr); padding: 6px 10px; }
+  .bakery .shelf:has(.guest) { grid-template-columns: repeat(4, 1fr); }
+  .bakery .workbench { flex-direction: column; }
+  .bakery .canvas { min-height: 0; }
+  .bakery .palette { width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .bakery .undo { font-size: 13px; }
+  .bakery .shop-top { flex-wrap: wrap; justify-content: center; gap: 6px 12px; }
+  .bakery .slots { flex-wrap: wrap; justify-content: center; }
+  .bakery .shop-floor { grid-template: 4fr 5fr / 1fr; }
+  .bakery .offers { grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); }
+}
+
+/* Held sideways: the counter on the left, words and answers on the right */
+@media (max-height: 480px) {
+  .bakery.serving { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; align-items: stretch; padding-bottom: 12px; }
+  .bakery.serving .queue { grid-column: 1 / -1; justify-self: center; padding: 1px 14px; }
+  .bakery .counter { grid-area: 2 / 1 / 4; padding: 6px 10px; grid-template-columns: 22% minmax(0, 1fr); gap: 2px 8px; }
+  .bakery.serving .guide { grid-area: 2 / 2; align-self: center; }
+  .bakery.serving .actions { grid-area: 3 / 2; }
+  .bakery .sum { font-size: 34px; }
+  .bakery .counter:has(.picture:empty) .sum { font-size: min(6.4vw, 17vh); }
+  .bakery .price { font-size: 20px; }
+  .bakery .shelf:not(:has(.guest)) { display: none; }
+  .bakery .shelf:has(.guest) { grid-template-columns: repeat(8, min(64px, 10vw)); }
+  .bakery .skills li { width: 17vw; }
+  .bakery .palette { grid-template-columns: repeat(4, min(56px, 18vh)); gap: 6px; }
+  .bakery .offers { grid-template-rows: repeat(2, minmax(0, 1fr)); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bakery.shopping .shop-bottom { min-height: 60px; }
+  .bakery .shop-bottom .big-button { min-height: 52px; }
 }
 
 /* It glows rather than moves, so it stays easy to click. */

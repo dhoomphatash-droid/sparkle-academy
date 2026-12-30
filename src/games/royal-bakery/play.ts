@@ -440,35 +440,46 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
         <div class="guide">
           <div class="asking">${drawingOf(customer.drawing)}</div>
           <p class="speech" role="status">${firstName} ${special.ask}</p>
-          <button class="big-button give" type="button" disabled>All done!</button>
+          <button class="big-button give" type="button">All done!</button>
         </div>
       </div>`;
     const stage = host.querySelector<HTMLElement>(".bakery")!;
     const speech = host.querySelector<HTMLElement>(".speech")!;
     const give = host.querySelector<HTMLButtonElement>(".give")!;
     const bench = host.querySelector<HTMLElement>(".workbench")!;
-    decorate(bench, special, (count) => {
-      playSound("plant");
-      give.disabled = count === 0;
-    });
-    give.addEventListener(
-      "click",
-      () => {
-        progress.special = false;
-        save(progress);
-        bench.classList.add("finished-work");
-        bench.inert = true;
-        speech.classList.add("good");
-        speech.innerHTML = `<strong>Wow!</strong> ${firstName} loves your ${special.name}!`;
-        celebrate(stage, "butterflies", "big");
-        playSound("finish");
-        give.textContent = "Next";
-        give.disabled = true;
-        setTimeout(() => (give.disabled = false), SETTLE_MS);
-        give.addEventListener("click", next);
+    let pieces = 0;
+    decorate(bench, special, {
+      picked: () => {
+        if (pieces === 0) speech.textContent = special.place;
       },
-      { once: true },
-    );
+      changed: (count) => {
+        playSound("plant");
+        pieces = count;
+        speech.textContent = count ? "Lovely! Add as many as you like, then press All done!" : `${firstName} ${special.ask}`;
+        give.classList.toggle("ready", count > 0);
+      },
+    });
+    const finished = () => {
+      // Never a dead button: it says what is missing.
+      if (pieces === 0) {
+        speech.textContent = special.place;
+        return;
+      }
+      give.removeEventListener("click", finished);
+      progress.special = false;
+      save(progress);
+      bench.classList.add("finished-work");
+      bench.inert = true;
+      speech.classList.add("good");
+      speech.innerHTML = `<strong>Wow!</strong> ${firstName} loves your ${special.name}!`;
+      celebrate(stage, "butterflies", "big");
+      playSound("finish");
+      give.textContent = "Next";
+      give.disabled = true;
+      setTimeout(() => (give.disabled = false), SETTLE_MS);
+      give.addEventListener("click", next);
+    };
+    give.addEventListener("click", finished);
   }
 
   function closeShop(): void {
