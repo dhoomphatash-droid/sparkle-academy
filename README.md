@@ -1,10 +1,14 @@
 # Sparkle Academy
 
-A free, open-source browser game world where kids learn maths by growing magic gardens with fairies and unicorns. No ads, no accounts, works offline after the first visit.
+A free, open-source browser game world where kids learn maths by growing magic gardens and running a royal bakery, with fairies and unicorns. No ads, no accounts, works offline after the first visit.
 
 **[Play it now](https://dhoomphatash-droid.github.io/sparkle-academy/)** in Chrome, Edge, Safari or Firefox on a computer.
 
 ![Magic Garden: 7 rows of 2 flowers, a unicorn with a rainbow, and the message "Hooray! 7 rows of 2 makes 14."](docs/magic-garden.png)
+
+## Royal Bakery
+
+Serve unicorns, fairies and bunnies in a shop of cakes and flowers. Children count out royal coins, add up orders and give change in their heads, moving up as they are ready. A Help me button walks them through any sum, one step at a time.
 
 ## Magic Garden
 

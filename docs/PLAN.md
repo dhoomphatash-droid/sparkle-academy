@@ -14,7 +14,7 @@ The game runs in the browser at https://dhoomphatash-droid.github.io/sparkle-aca
 - [x] **6. Magic Garden, part 2:** levels, celebrations, friends to collect, sound
 - [x] **7. Release:** parents' page, "how to add a game" guide, version 1.0
 
-Next, whenever the owner wants it: Royal Bakery (see Later games), following [Adding a game](ADDING-A-GAME.md).
+Next, whenever the owner wants it: Royal Bakery part 2 (see Royal Bakery).
 
 ## Saving progress
 
@@ -38,7 +38,6 @@ Missed facts come back more often.
 
 Each takes about one or two sessions: first a playable round, then rewards and polish.
 
-- **Royal Bakery:** pack boxes of cupcakes for a unicorn tea party (multiplication, then sharing and division)
 - **Treasure Trail:** skip counting along a path
 
 ## Handover notes
@@ -140,3 +139,18 @@ Each takes about one or two sessions: first a playable round, then rewards and p
 - Fixed: a save file with extreme nesting was accepted and then broke saving until the page was reloaded. It is now refused.
 - Actions are pinned to commits, npm warnings are cleared by an override, and `SECURITY.md` says how to report a problem.
 - For the owner, in repository settings: Dependabot alerts, private vulnerability reporting, and requiring the `check` job before merging.
+
+## Royal Bakery (game 2)
+A shop selling cakes and flowers, for mental arithmetic with royal coins (1 bronze, 5 silver, 10 gold). All in `src/games/royal-bakery/`, with its styles inside `.bakery`.
+
+- [x] **Part 1:** paying, adding to 10 and 20, change from 10 and 20, Help me
+- [ ] **Part 2:** multiplication (4 roses at 3 each), adding and change up to 100, division (12 coins shared by 3), special orders such as decorating a cake
+- [ ] **Part 3:** spending the coins on the shop, and fuller results on the parents' page
+
+How it works:
+- Everyone starts at the bottom: the owner asked us to assume nothing. Each skill has three rungs: coins to count, in her head with choices, then the number pad. Right first time climbs one rung. The last rung is always the number pad, so guessing can't finish a skill. Paying uses real coins on every rung.
+- One slip changes nothing. Two misses in a row, or asking for help, go down one rung. After three, the next customer asks something easier. Missed and helped sums return after three customers without the coins. One customer in four looks back at an earlier skill.
+- Help me sits beside the fairy's words, above the answers. She does each step herself: counting on through ten, counting up from the bill, or paying with the biggest coin that fits. Help is never a miss. The fairy offers it after two misses or 25 quiet seconds.
+- A day is 8 customers. A present after the 4th and 8th adds a new cake or flower to sell. Coins are saved up now for part 3.
+- `SKILLS`, `GOODS` and `CUSTOMERS` are saved by position: only add to the end.
+- Idea for later: give Magic Garden's Show me the same steps, beside the answers.
