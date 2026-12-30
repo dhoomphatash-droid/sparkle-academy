@@ -222,6 +222,51 @@ test("the last sum of a skill, a gift, and the end of the day", async ({ page })
   expect((await saved(page))["royal-bakery"]).toMatchObject({ served: 0, days: 2, goods: 10, open: false });
 });
 
+test("coins buy decorations, which can be tried first and stay in the shop", async ({ page }) => {
+  await openAt(page, null, { open: false, current: null, coins: 100 });
+  await page.getByRole("button", { name: "Decorate my shop" }).click();
+  // Too expensive: she can look, but not buy, and it doesn't stay.
+  await page.getByRole("button", { name: /Rose garland/ }).click();
+  await expect(status(page)).toHaveText("It costs 220. You need 120 more. Serve some customers and come back!");
+  await expect(page.getByRole("button", { name: "Buy it!" })).toBeHidden();
+  await page.getByRole("button", { name: /Fairy lights/ }).click();
+  await page.getByRole("button", { name: "Buy it!" }).click();
+  await expect(status(page)).toHaveText("Fairy lights! 100 take away 80 leaves 20.");
+  await expect(page.getByRole("button", { name: /Fairy lights ✓ Yours/ })).toBeVisible();
+  // Trying something and leaving keeps the coins and the shop as they were.
+  await page.getByRole("button", { name: "Left side" }).click();
+  await page.getByRole("button", { name: /Shop cat/ }).click();
+  await expect(page.locator(".preview .left")).toBeVisible();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  expect((await saved(page))["royal-bakery"]).toMatchObject({ coins: 20, owned: ["hang-lights"], decor: { hanging: "hang-lights" } });
+  await page.getByRole("button", { name: "Open the shop" }).click();
+  await expect(page.locator("#hang-lights")).toHaveCount(1);
+  await page.reload();
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect(page.locator("#hang-lights")).toHaveCount(1);
+  await expect(page.locator(".room .left")).toHaveCount(0);
+});
+
+test("time on each question reaches the parents' page and a spreadsheet", async ({ page }) => {
+  await openAt(page, { skill: 2, a: 8, b: 5, rung: 1 });
+  await page.locator('.choice:not([data-answer="13"])').first().click();
+  await page.reload();
+  await page.getByRole("button", { name: "Play" }).click();
+  await page.locator('[data-answer="13"]').click();
+  const [sale] = (await saved(page))["royal-bakery"].sales;
+  expect(sale).toMatchObject({ skill: 2, a: 8, b: 5, rung: 1, firstTime: false });
+  expect(sale.seconds).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Back to the castle" }).click();
+  await page.getByRole("button", { name: "Grown-ups" }).click();
+  await page.getByRole("button", { name: "See progress and times" }).click();
+  const report = page.getByRole("region", { name: "Royal Bakery" });
+  await expect(report.getByRole("row", { name: /^8 \+ 5/ })).toContainText("0 of 1");
+  await report.getByRole("button", { name: "Latest answers" }).click();
+  await expect(report.getByRole("row", { name: /8 \+ 5/ })).toContainText("Choices");
+  const [download] = await Promise.all([page.waitForEvent("download"), report.getByRole("button", { name: /spreadsheet/ }).click()]);
+  expect(await readFile(await download.path(), "utf8")).toContain("8 + 5,Add up to 20,Choices");
+});
+
 test("parents see each skill and the help asked for", async ({ page }) => {
   await openAt(page, null);
   await page.getByRole("button", { name: "Back to the castle" }).click();
@@ -267,6 +312,13 @@ for (const [width, height] of [[1920, 1080], [1366, 650], [800, 600]] as const) 
     await reopen({ current: null, special: true });
     await fits([".canvas", ".palette button", ".give", ".speech"]);
     await reopen({ special: false });
+    await reopen({ open: false, coins: 90, decor: {}, owned: [] });
+    await page.getByRole("button", { name: "Decorate my shop" }).click();
+    for (const place of ["Walls", "Counter", "Right side"]) {
+      await page.getByRole("button", { name: place, exact: true }).click();
+      await page.locator(".offer").nth(1).click();
+      await fits([".slots button", ".earned", ".preview", ".offer", ".cost", ".speech", ".shop-bottom button:not([hidden])"]);
+    }
     await page.evaluate(() => {
       const save = JSON.parse(localStorage.getItem("sparkle-academy-save")!);
       Object.assign(save.games["royal-bakery"], { open: false, current: null });

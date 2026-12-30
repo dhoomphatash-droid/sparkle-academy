@@ -4,12 +4,16 @@ import type { GameContext } from "../../core/game";
 import { shuffle } from "../../core/maths/facts";
 import { numberPad } from "../../core/number-pad";
 import { playSound } from "../../core/sound";
+import { Stopwatch } from "../../core/stopwatch";
 import { COINS, COIN_NAMES, type CoinValue, coin, coinPicture, paidWith } from "./coins";
 import { CUSTOMERS } from "./customers";
+import { room } from "./decor";
 import { GOODS } from "./goods";
 import { guideFor } from "./guide";
 import { NUMBER_PAD, type Result, SKILLS, WITH_COINS, answerTo, choicesFor, kindOf, nextOrder, recordResult } from "./ladder";
 import { type BakeryProgress, CUSTOMERS_PER_DAY, type Current, GIFTS, SPECIAL_AFTER, itemsNeeded } from "./progress";
+import { LONGEST_SECONDS, RUSHED_SECONDS, addSale } from "./sales";
+import { goShopping } from "./shopping";
 import { SPECIALS, decorate } from "./special";
 
 const PRAISE = ["Thank you!", "Perfect!", "You did it!", "Wonderful!", "Hooray!"];
@@ -30,6 +34,7 @@ const SKILLS_SHOWN = 5;
 
 /** Runs the shop, one day of customers after another. Returns a function that stops the game. */
 export function playBakery(host: HTMLElement, { progress, save }: GameContext<BakeryProgress>): () => void {
+  const watch = new Stopwatch();
   let shows: Celebration[] = [];
   let stuck: ReturnType<typeof setTimeout> | undefined;
   /** What to do if she seems stuck. Null when nothing is being asked. */
@@ -102,6 +107,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
 
     host.innerHTML = `
       <div class="bakery serving">
+        ${room(progress.decor)}
         <div class="queue" role="img" aria-label="${progress.served} of ${CUSTOMERS_PER_DAY} customers served">${queue()}</div>
         <div class="counter">
           <div class="customer">${drawingOf(customer.drawing)}</div>
@@ -143,6 +149,8 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       if (guide) picture.innerHTML = guide.picture(counted);
     };
 
+    const before = current.seconds ?? 0;
+    const secondsSoFar = () => Math.min(LONGEST_SECONDS, Math.round((before + watch.seconds()) * 10) / 10);
     let misses = 0;
     /** Null until she asks for help, then how many coins she has counted along. */
     let counted: number | null = null;
@@ -151,7 +159,9 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
 
     const wrong = (given: number, button?: HTMLButtonElement) => {
       misses += 1;
+      if (!paying && !current.missed && !current.helped && secondsSoFar() < RUSHED_SECONDS) current.rushed = true;
       current.missed = true;
+      current.seconds = secondsSoFar();
       save(progress);
       playSound("wrong");
       if (button) button.disabled = true;
@@ -189,9 +199,20 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       }
 
       const result: Result = current.helped ? "helped" : current.missed ? "missed" : "right";
-      const before = progress.ladder.skill;
+      progress.sales = addSale(progress.sales, {
+        skill,
+        a,
+        b,
+        rung: order.rung,
+        seconds: secondsSoFar(),
+        firstTime: result === "right",
+        ...(current.helped && { helped: true as const }),
+        ...(current.rushed && { rushed: true as const }),
+        at: Date.now(),
+      });
+      const learned = progress.ladder.skill;
       progress.ladder = recordResult(progress.ladder, order, result);
-      const climbed = progress.ladder.skill > before;
+      const climbed = progress.ladder.skill > learned;
       progress.coins += bill;
       progress.today += bill;
       progress.served += 1;
@@ -201,7 +222,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       save(progress);
 
       const praise = climbed ? "New skill!" : result === "right" ? PRAISE[progress.served % PRAISE.length]! : result === "helped" ? "Asking is clever!" : "You kept trying!";
-      announce("good", praise, climbed ? `You can ${SKILLS[before]!.name.toLowerCase().replace(/^change/, "give change")}!` : fact);
+      announce("good", praise, climbed ? `You can ${SKILLS[learned]!.name.toLowerCase().replace(/^change/, "give change")}!` : fact);
       const show = climbed ? "fireworks" : result === "right" ? nextShow() : "thumbs-up";
       celebrate(stage, show, climbed ? "big" : "small");
       playSound(climbed ? "streak" : "right");
@@ -220,6 +241,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
 
     const askedForHelp = () => {
       current.helped = true;
+      current.seconds = secondsSoFar();
       save(progress);
       playSound("plant");
       help.classList.remove("nudge");
@@ -320,6 +342,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
     });
 
     say(question);
+    watch.restart();
     if (paying) offerCoins();
     else {
       if (order.rung === WITH_COINS) showCoins(null);
@@ -359,9 +382,13 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
           ${GOODS.map((_, i) => (i < progress.goods ? `<div>${goodPicture(i)}</div>` : `<div class="unknown">?</div>`)).join("")}
         </div>
         <p class="earned">${coinSvg()} Royal coins: ${progress.coins}<span class="learned">★ Skills: ${skill} of ${SKILLS.length}</span></p>
-        <button class="big-button" type="button">Open the shop</button>
+        <div class="front-actions">
+          <button class="quiet-button spend" type="button">Decorate my shop</button>
+          <button class="big-button open" type="button">Open the shop</button>
+        </div>
       </div>`;
-    host.querySelector("button")!.addEventListener("click", () => {
+    host.querySelector(".spend")!.addEventListener("click", () => goShopping(host, progress, () => save(progress), showShop));
+    host.querySelector(".open")!.addEventListener("click", () => {
       progress.open = true;
       playSound("plant");
       next();
@@ -408,6 +435,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
     const [firstName] = customer.name.split(" ") as [string];
     host.innerHTML = `
       <div class="bakery making">
+        ${room(progress.decor)}
         <div class="workbench"></div>
         <div class="guide">
           <div class="asking">${drawingOf(customer.drawing)}</div>
@@ -449,7 +477,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       <div class="bakery front">
         <h2 role="status">What a day! You earned ${progress.today} royal coins.</h2>
         <div class="shelf">${CUSTOMERS.slice(0, 4).map(({ drawing }) => `<div class="guest">${drawingOf(drawing)}</div>`).join("")}</div>
-        <p class="earned">${skill < SKILLS.length ? `Learning now: ${SKILLS[skill]!.name}` : "You know every skill in the shop!"}</p>
+        <p class="earned">${skill < SKILLS.length ? `Learning now: ${SKILLS[skill]!.name}` : "You know every skill in the shop!"}<span class="learned">${coinSvg()} To spend: ${progress.coins}</span></p>
         <button class="big-button" type="button">Finish the day</button>
       </div>`;
     celebrate(host.querySelector<HTMLElement>(".bakery")!, "fireworks", "big");
@@ -465,6 +493,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
   return () => {
     offerHelp = null;
     clearTimeout(stuck);
+    watch.stop();
     document.removeEventListener("click", waitAgain);
     document.removeEventListener("keydown", waitAgain);
     host.replaceChildren();
