@@ -57,6 +57,7 @@ Read `docs/PLAN.md` first: it holds the session plan and current status.
 
 ## Design for a 7-year-old
 - Mouse only: single clicks, no required typing, dragging or double-clicking. Click targets at least 64px.
+- Every screen must fit phones too, upright and sideways. Add new screens to `e2e/phone.spec.ts`. A button that can't be used yet must say why.
 - Put anything she must read right next to what she clicks. Messages in a corner go unseen (play test).
 - Short words, big text. Never rely on colour alone.
 - No countdown timers, lives or lost progress. A wrong answer shows the picture (rows and columns) and allows another try.

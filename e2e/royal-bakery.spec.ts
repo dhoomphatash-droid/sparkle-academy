@@ -145,6 +145,15 @@ test("help with sharing puts one in every box each time", async ({ page }) => {
   await expect(status(page)).toContainText("12 shared between 3 is 4 each.");
 });
 
+test("decorations can be dragged onto a special order", async ({ page }) => {
+  await openAt(page, null, { open: true, special: true });
+  await page.getByRole("button", { name: "heart" }).or(page.getByRole("button", { name: "tulip" })).hover();
+  await page.mouse.down();
+  await page.locator(".canvas").hover();
+  await page.mouse.up();
+  await expect(page.locator(".added > g")).toHaveCount(1);
+});
+
 test("a special order can be made any way she likes, and waits if she leaves", async ({ page }) => {
   await openAt(page, { skill: 5, a: 4, b: 3, rung: 1 }, { served: 5, days: 1 });
   await page.locator('[data-answer="12"]').click();
@@ -152,10 +161,17 @@ test("a special order can be made any way she likes, and waits if she leaves", a
   await expect(status(page)).toContainText("bouquet");
   await page.reload();
   await page.getByRole("button", { name: "Play" }).click();
-  await expect(page.getByRole("button", { name: "All done!" })).toBeDisabled();
+  // Finishing too soon explains what to do, and a faint flower shows where.
+  const place = "Now choose a spot in the bouquet for it!";
+  await page.getByRole("button", { name: "All done!" }).click();
+  await expect(status(page)).toHaveText(place);
+  await expect(page.locator(".ghost g")).not.toHaveCount(0);
+  await page.getByRole("button", { name: "sunflower" }).click();
+  await expect(status(page)).toHaveText(place);
   const canvas = page.locator(".canvas");
   await canvas.click();
-  await page.getByRole("button", { name: "sunflower" }).click();
+  await expect(status(page)).toContainText("press All done!");
+  await expect(page.locator(".ghost g")).toHaveCount(0);
   await canvas.click({ position: { x: 5, y: 5 } });
   await expect(page.locator(".added > g")).toHaveCount(2);
   await page.getByRole("button", { name: "Take one off" }).click();

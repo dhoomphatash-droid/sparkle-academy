@@ -5,6 +5,8 @@ import { GOODS } from "./goods";
 export interface Special {
   name: string;
   ask: string;
+  /** What to do once something is picked. */
+  place: string;
   /** Drawn behind what she adds, in a 400 by 300 picture. */
   base: string;
   /** Drawn in front. */
@@ -23,7 +25,8 @@ const bloom = (colour: string) => shrink(1.25, flower(0, 0, colour));
 export const SPECIALS: readonly Special[] = [
   {
     name: "birthday cake",
-    ask: "wants a birthday cake. Decorate it however you like!",
+    ask: "wants a birthday cake! Pick a decoration.",
+    place: "Now choose a spot on the cake for it!",
     base: `<ellipse cx="200" cy="272" rx="180" ry="20" fill="#d6ecff"/>
       <rect x="50" y="150" width="300" height="118" rx="20" fill="#ff8fa8"/><rect x="100" y="60" width="200" height="100" rx="20" fill="#ffd9e4"/>
       <path d="M50 176 q15 26 30 0 q15 26 30 0 q15 26 30 0 q15 26 30 0 q15 26 30 0 q15 26 30 0 q15 26 30 0 q15 26 30 0 q15 26 30 0 q15 26 30 0 V166 q0 -16 -16 -16 H66 q-16 0 -16 16 Z" fill="#fff"/>
@@ -40,7 +43,8 @@ export const SPECIALS: readonly Special[] = [
   },
   {
     name: "bouquet",
-    ask: "wants a bouquet. Choose any flowers you like!",
+    ask: "wants a bouquet! Pick a flower.",
+    place: "Now choose a spot in the bouquet for it!",
     base: "",
     front: `<path d="M118 196 L176 290 H224 L282 196 Q200 236 118 196 Z" fill="#c2477f"/><path d="M160 258 H240" stroke="#ffd36b" stroke-width="16" stroke-linecap="round"/>`,
     area: [90, 40, 310, 190],
@@ -57,11 +61,18 @@ export const SPECIALS: readonly Special[] = [
 
 const MOST_PIECES = 40;
 
-/** Fills `host` with the picture and its pieces. Calls `changed` with how many she has added. */
-export function decorate(host: HTMLElement, special: Special, changed: (count: number) => void): void {
+interface Decorating {
+  /** Called when something is picked, before it is placed. */
+  picked(): void;
+  /** Called with how many pieces she has added. */
+  changed(count: number): void;
+}
+
+/** Fills `host` with the picture and its pieces. A piece is picked then placed, or dragged into place. */
+export function decorate(host: HTMLElement, special: Special, { picked, changed }: Decorating): void {
   const [left, top, right, bottom] = special.area;
   host.innerHTML = `
-    <svg class="canvas" viewBox="0 0 400 300" role="img" aria-label="Your ${special.name}">${special.base}<g class="stems"></g><g class="added"></g>${special.front}</svg>
+    <svg class="canvas" viewBox="0 0 400 300" role="img" aria-label="Your ${special.name}">${special.base}<g class="stems"></g><g class="added"></g>${special.front}<g class="ghost"></g></svg>
     <div class="palette">
       ${special.pieces.map(({ name, drawing }, i) => `<button class="piece-button" type="button" aria-label="${name}" aria-pressed="${i === 0}" data-piece="${i}"><svg viewBox="-42 -42 84 84" aria-hidden="true">${drawing}</svg></button>`).join("")}
       <button class="quiet-button undo" type="button">Take one off</button>
@@ -70,14 +81,34 @@ export function decorate(host: HTMLElement, special: Special, changed: (count: n
   const added = host.querySelector<SVGGElement>(".added")!;
   const stems = host.querySelector<SVGGElement>(".stems")!;
   const buttons = [...host.querySelectorAll<HTMLElement>("[data-piece]")];
+  const ghost = host.querySelector<SVGGElement>(".ghost")!;
   let chosen = 0;
-  buttons.forEach((button, i) =>
+  /** Until something is placed, a faint piece shows where they go. */
+  const hint = () => {
+    ghost.innerHTML = added.childElementCount
+      ? ""
+      : `<g transform="translate(${(left + right) / 2} ${(top + bottom) / 2})"><circle r="34" fill="#fff" fill-opacity=".6" stroke="#8f2a5d" stroke-width="4" stroke-dasharray="9 7"/><g opacity=".6">${special.pieces[chosen]!.drawing}</g></g>`;
+  };
+  hint();
+  const pick = (i: number) => {
+    chosen = i;
+    buttons.forEach((other, n) => other.setAttribute("aria-pressed", String(n === i)));
+    hint();
+  };
+  buttons.forEach((button, i) => {
     button.addEventListener("click", () => {
-      chosen = i;
-      buttons.forEach((other, n) => other.setAttribute("aria-pressed", String(n === i)));
-    }),
-  );
-  canvas.addEventListener("click", (event) => {
+      pick(i);
+      picked();
+    });
+    button.addEventListener("pointerdown", (event) => button.setPointerCapture(event.pointerId));
+    button.addEventListener("pointerup", (event) => {
+      const box = canvas.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
+      pick(i);
+      place(event);
+    });
+  });
+  const place = (event: MouseEvent) => {
     const matrix = canvas.getScreenCTM();
     if (!matrix || added.childElementCount >= MOST_PIECES) return;
     const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
@@ -85,11 +116,14 @@ export function decorate(host: HTMLElement, special: Special, changed: (count: n
     const py = Math.min(bottom, Math.max(top, y));
     if (special.stems) stems.insertAdjacentHTML("beforeend", `<path d="M${px} ${py + 20} L${special.stems.join(" ")}" stroke="#2f7d5b" stroke-width="5"/>`);
     added.insertAdjacentHTML("beforeend", `<g transform="translate(${px} ${py})">${special.pieces[chosen]!.drawing}</g>`);
+    hint();
     changed(added.childElementCount);
-  });
+  };
+  canvas.addEventListener("click", place);
   host.querySelector(".undo")!.addEventListener("click", () => {
     added.lastElementChild?.remove();
     stems.lastElementChild?.remove();
+    hint();
     changed(added.childElementCount);
   });
 }
