@@ -16,11 +16,19 @@ export class App {
     readonly root: HTMLElement,
     readonly games: readonly Game[],
   ) {
-    this.store = new Store(browserStorage(), games);
     // Another tab saved. Start this one again, so it cannot overwrite newer progress.
+    const restart = () => location.reload();
+    this.store = new Store(browserStorage(), games, restart);
     window.addEventListener("storage", (event) => {
-      if (event.key === SAVE_KEY || event.key === null) location.reload();
+      if (event.key === SAVE_KEY || event.key === null) restart();
     });
+    // That news can be missed while a tab is still loading, so look again when she comes back to it.
+    const look = () => {
+      if (this.store.outdated) restart();
+    };
+    window.addEventListener("focus", look);
+    window.addEventListener("pageshow", look);
+    document.addEventListener("visibilitychange", look);
   }
 
   title(): void {
@@ -29,6 +37,7 @@ export class App {
 
   /** Returns the player to where they left off: their game, the castle, or choosing a princess. */
   resume(): void {
+    this.store.refresh();
     const { save } = this.store;
     if (!save) return this.setup();
     const game = this.games.find((g) => g.id === save.currentGame);

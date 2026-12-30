@@ -13,14 +13,25 @@ const REMIND_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 export class Store {
   #save: Save | null = null;
   #working = true;
+  /** What this tab last read from storage, or put there. */
+  #known: string | null = null;
 
   constructor(
     private readonly storage: Storage | null,
     private readonly games: readonly Game[],
+    /** Called instead of saving when another tab has saved since. */
+    private readonly onOutdated: () => void = () => {},
   ) {
+    this.refresh();
+  }
+
+  /** Reads the newest progress from storage. */
+  refresh(): void {
     const text = this.#read(SAVE_KEY);
+    if (text === this.#known) return;
+    this.#known = text;
     if (text === null) return;
-    const result = readSave(text, games);
+    const result = readSave(text, this.games);
     if (!result.ok || result.damagedGames.length > 0) this.#write(RESCUE_KEY, text);
     if (result.ok) this.#save = result.save;
   }
@@ -32,6 +43,12 @@ export class Store {
   /** False when the browser is not keeping progress, such as when storage is blocked or full. */
   get working(): boolean {
     return this.#working;
+  }
+
+  /** True when another tab has saved something this one hasn't seen. */
+  get outdated(): boolean {
+    const text = this.#read(SAVE_KEY);
+    return text !== null && text !== this.#known;
   }
 
   setPlayer(player: Player): void {
@@ -53,8 +70,9 @@ export class Store {
     this.#update({ ...this.#save, games: { ...this.#save.games, [game.id]: structuredClone(progress) } });
   }
 
+  /** Loading a file is a clear choice, so it wins over anything stored. */
   replace(save: Save): void {
-    this.#update(save);
+    this.#store(save);
   }
 
   toFile(now: Date): string {
@@ -78,9 +96,15 @@ export class Store {
   }
 
   #update(save: Save): void {
+    if (this.outdated) return this.onOutdated();
+    this.#store(save);
+  }
+
+  #store(save: Save): void {
     this.#save = save;
     const now = new Date();
     this.#working = this.#write(SAVE_KEY, writeSave(save, now));
+    this.#known = this.#read(SAVE_KEY);
     if (this.#read(BACKUP_KEY) === null) this.markBackedUp(now);
   }
 

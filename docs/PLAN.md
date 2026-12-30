@@ -154,3 +154,7 @@ How it works:
 - A day is 8 customers. A present after the 4th and 8th adds a new cake or flower to sell. Coins are saved up now for part 3.
 - `SKILLS`, `GOODS` and `CUSTOMERS` are saved by position: only add to the end.
 - Idea for later: give Magic Garden's Show me the same steps, beside the answers.
+
+### Two tabs
+- A tab reloads when the browser says another tab saved. That message can be missed while the tab is still loading (seen once, in Firefox on GitHub). The tab could then save over the newest answers.
+- `Store` now compares what is stored with what it last saw: on focus, on Play and before every save. If it is behind, it restarts instead of saving. Loading a file always wins.
