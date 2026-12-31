@@ -55,12 +55,19 @@ for (const [width, height] of [[390, 664], [360, 560], [844, 340]] as const) {
       await page.getByRole("button", { name: "Next", exact: true }).tap();
       await expect(page.locator(".answer")).not.toHaveText("9");
 
-      for (const [skill, a, b, rung] of [[0, 14, 0, 0], [5, 9, 10, 0], [7, 100, 64, 2], [8, 50, 5, 0]] as const) {
+      for (const [skill, a, b, rung] of [[0, 14, 0, 0], [4, 20, 18, 0], [7, 100, 6, 0], [5, 9, 10, 0], [7, 100, 64, 2], [8, 50, 5, 0]] as const) {
         await openAt(page, "royal-bakery", order(skill, a, b, rung));
         await fits(page, all);
         await page.getByRole("button", { name: "Help me" }).tap();
         await fits(page, all);
       }
+
+      // Every coin stays in reach, even with plenty of them on the counter.
+      await openAt(page, "royal-bakery", order(7, 100, 6, 0));
+      for (let i = 0; i < 14; i++) await page.locator(`[data-coin="${i < 9 ? 10 : 1}"]`).tap();
+      await page.getByRole("button", { name: "Give change" }).tap();
+      await expect(page.getByRole("status")).toContainText("too much");
+      await fits(page, `${all}, .tray svg, .reached`);
     });
 
     test("a cake can be decorated and the shop too", async ({ page }) => {

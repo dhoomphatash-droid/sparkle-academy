@@ -92,7 +92,7 @@ export type Kind = "pay" | "add" | "change" | "times" | "share";
 /** What sort of sum a skill asks. */
 export const kindOf = (skill: number) => SKILLS[skill]!.id.split("-")[0] as Kind;
 
-/** Each skill has three rungs: with coins to count, in her head with choices, then on the number pad. */
+/** Each skill has three rungs: with coins to count (or, for change, to hand over), in her head with choices, then on the number pad. */
 export const RUNGS = 3;
 export const WITH_COINS = 0;
 export const NUMBER_PAD = 2;
@@ -170,12 +170,18 @@ export function nextOrder(ladder: Ladder, random: Random): Order {
   if (skill > 0 && ladder.missesInARow >= MISSES_BEFORE_EASIER) return fresh(ladder, random, skill - 1, 1, "review");
   if (skill >= SKILLS.length) {
     // Everything is learned: mostly the harder ones, on the number pad.
-    return fresh(ladder, random, 1 + Math.floor(random() * (SKILLS.length - 1)), NUMBER_PAD, "review");
+    return lookBack(ladder, random, 1 + Math.floor(random() * (SKILLS.length - 1)));
   }
   if (skill > 0 && ladder.answered % REVIEW_EVERY === REVIEW_EVERY - 1) {
-    return fresh(ladder, random, Math.floor(random() * skill), NUMBER_PAD, "review");
+    return lookBack(ladder, random, Math.floor(random() * skill));
   }
   return fresh(ladder, random, skill, rung, "climb");
+}
+
+/** A look back is on the number pad, but half of the change sums use the cash drawer. */
+function lookBack(ladder: Ladder, random: Random, skill: number): Order {
+  const order = fresh(ladder, random, skill, NUMBER_PAD, "review");
+  return kindOf(skill) === "change" && random() < 0.5 ? { ...order, rung: WITH_COINS } : order;
 }
 
 function fresh(ladder: Ladder, random: Random, skill: number, rung: number, kind: Order["kind"]): Order {

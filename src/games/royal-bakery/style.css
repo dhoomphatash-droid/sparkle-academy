@@ -83,6 +83,28 @@
 .bakery .coin-button:active { transform: scale(0.93); }
 .bakery .coin-button:disabled { opacity: 0.5; }
 
+.bakery .till { display: contents; }
+.bakery .coin-button { touch-action: none; } /* So a coin can be dragged with a finger. */
+.bakery .coin-button svg { position: relative; z-index: 4; pointer-events: none; }
+
+/* Giving change from the cash drawer */
+.bakery .giving .till { display: flex; justify-content: center; gap: 10px; padding: 8px 14px 14px; border: 5px solid #5b3420; border-top-width: 10px; border-radius: 12px 12px 20px 20px; background: #7b4a2e; box-shadow: inset 0 10px 14px #4a2a18; }
+.bakery .giving .coin-button { width: 80px; height: 80px; background: #5b3420; }
+.bakery .giving .coin-button:hover { background: #8f5f40; }
+.bakery .giving .pay { font-size: 28px; }
+.bakery .tray { position: relative; }
+.bakery .tray.many svg { width: min(42px, 5.5vh); }
+.bakery .put-here { font-size: min(26px, 4vh); color: #7a5a45; text-align: center; }
+.bakery .reached { align-self: center; min-width: 2em; padding: 2px 10px; border: 4px solid #9c8b7a; border-radius: 16px; background: #e9dfd3; text-align: center; font-size: min(30px, 4.6vh); font-weight: 800; }
+.bakery .many .reached { padding: 0 8px; border-width: 3px; font-size: min(22px, 3.4vh); }
+.bakery .reached.now { border-color: #b87f00; background: #fff3c4; }
+@media (prefers-reduced-motion: no-preference) {
+  .bakery .giving .till { animation: drawer-open 0.45s ease-out; }
+}
+@keyframes drawer-open {
+  from { clip-path: inset(0 0 100%); }
+}
+
 /* Help sits beside the fairy's words, just above the answers. */
 .bakery .help-me { flex: none; min-height: 64px; background: #ffd36b; }
 .bakery .guide { width: 100%; }
@@ -184,6 +206,15 @@
   .bakery .purse .big-button { padding: 4px 16px; font-size: 22px; }
   .bakery .purse .pay { font-size: 26px; }
   .bakery .coin-button { width: 64px; height: 64px; }
+  .bakery .giving .till { order: -1; width: 100%; gap: 8px; padding: 4px 8px 8px; }
+  .bakery .giving .coin-button { width: 58px; height: 58px; }
+  .bakery .giving .pay { font-size: 22px; }
+  .bakery .giving .big-button { flex: 1 1 140px; max-width: 180px; min-height: 52px; padding: 4px 8px; font-size: 20px; white-space: nowrap; }
+  .bakery .tray { gap: 4px; padding: 4px 8px; }
+  .bakery .tray svg { width: min(44px, 9vh); }
+  .bakery .tray.many svg { width: min(28px, 7vh); }
+  .bakery .reached { padding: 0 6px; border-width: 3px; border-radius: 12px; font-size: 20px; }
+  .bakery .put-here { font-size: 17px; }
 
   .bakery.front { justify-content: safe center; gap: 10px; overflow: auto; font-size: 19px; }
   .bakery h2 { flex: none; font-size: 26px; }
@@ -236,6 +267,15 @@
   .bakery .slots { flex-wrap: wrap; justify-content: center; }
   .bakery .shop-floor { grid-template: 4fr 5fr / 1fr; }
   .bakery .offers { grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); }
+}
+
+/* Short upright phones: the coins matter more than the queue. */
+@media (max-width: 640px) and (min-height: 481px) and (max-height: 600px) {
+  .bakery.serving:has(.giving) .queue { display: none; }
+  .bakery:has(.giving) .sum { font-size: 32px; }
+  .bakery:has(.giving) .counter { grid-template-rows: minmax(0, 1fr) auto minmax(0, 1.3fr); padding: 4px 10px; }
+  .bakery:has(.giving) .guide { min-height: 0; }
+  .bakery .giving .coin-button { width: 52px; height: 52px; }
 }
 
 /* Held sideways: the counter on the left, words and answers on the right */
