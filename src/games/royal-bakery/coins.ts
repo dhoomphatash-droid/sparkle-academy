@@ -10,6 +10,21 @@ const LOOKS = {
 export type CoinValue = keyof typeof LOOKS;
 /** The coins she pays with. Customers also bring bigger ones. */
 export const COINS: readonly CoinValue[] = [1, 5, 10];
+/** The cash drawer has a big coin too when a customer pays with a hundred. */
+export const drawerFor = (paid: number): readonly CoinValue[] => (paid === 100 ? [...COINS, 50] : COINS);
+/** The fewest coins that make an amount. */
+export function fewestCoins(amount: number, coins: readonly CoinValue[]): number {
+  let count = 0;
+  for (const value of [...coins].reverse()) {
+    count += Math.floor(amount / value);
+    amount %= value;
+  }
+  return count;
+}
+/** Counting up to what was paid: the next round ten first, then the rest. */
+export function nextStop(reached: number, paid: number): number {
+  return reached % 10 === 0 ? paid : Math.min(paid, reached + 10 - (reached % 10));
+}
 export const COIN_NAMES: Record<CoinValue, string> = { 1: "bronze", 5: "silver", 10: "gold", 50: "ruby", 100: "diamond" };
 
 /** What a customer hands over: one big coin, or gold ones. */

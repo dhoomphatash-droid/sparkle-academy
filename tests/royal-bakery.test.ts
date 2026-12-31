@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readSave } from "../src/core/save";
 import { games } from "../src/games/registry";
+import { drawerFor, fewestCoins, nextStop } from "../src/games/royal-bakery/coins";
 import { DECORATIONS, SLOTS, readDecor, readOwned } from "../src/games/royal-bakery/decor";
 import { bakeryInsights } from "../src/games/royal-bakery/report";
 import { SALES_LIMIT, bySum, readSales, salesCsv } from "../src/games/royal-bakery/sales";
 import { guideFor } from "../src/games/royal-bakery/guide";
 import { FIRST_GOODS, GOODS } from "../src/games/royal-bakery/goods";
-import { type Ladder, NUMBER_PAD, type Order, type Result, SKILLS, answerTo, choicesFor, newLadder, nextOrder, recordResult } from "../src/games/royal-bakery/ladder";
+import { type Ladder, NUMBER_PAD, type Order, type Result, SKILLS, answerTo, choicesFor, isOrder, kindOf, newLadder, nextOrder, recordResult } from "../src/games/royal-bakery/ladder";
 import { newBakery, readBakery } from "../src/games/royal-bakery/progress";
 
 /** Repeatable random numbers. */
@@ -146,6 +147,23 @@ describe("the bigger skills", () => {
         for (let done = 0; done <= guide.steps; done++) expect(guide.picture(done)).not.toMatch(/NaN|undefined/);
       }
     }
+  });
+});
+
+describe("the cash drawer", () => {
+  it("counts up through the next ten, and knows the fewest coins", () => {
+    expect([nextStop(13, 20), nextStop(64, 100), nextStop(70, 100), nextStop(7, 10)]).toEqual([20, 70, 100, 10]);
+    expect([fewestCoins(7, drawerFor(20)), fewestCoins(94, drawerFor(100)), fewestCoins(40, drawerFor(50))]).toEqual([3, 9, 4]);
+  });
+
+  it("comes back in reviews once change is learned", () => {
+    const random = seeded(3);
+    const ladder: Ladder = { ...newLadder(), skill: SKILLS.length, answered: 90 };
+    const change = Array.from({ length: 600 }, () => nextOrder(ladder, random)).filter(({ skill }) => kindOf(skill) === "change");
+    const drawer = change.filter(({ rung }) => rung === 0).length / change.length;
+    expect(drawer).toBeGreaterThan(0.35);
+    expect(drawer).toBeLessThan(0.65);
+    expect(change.every(isOrder)).toBe(true);
   });
 });
 

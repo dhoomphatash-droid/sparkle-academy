@@ -5,7 +5,7 @@ import { shuffle } from "../../core/maths/facts";
 import { numberPad } from "../../core/number-pad";
 import { playSound } from "../../core/sound";
 import { Stopwatch } from "../../core/stopwatch";
-import { COINS, COIN_NAMES, type CoinValue, coin, coinPicture, paidWith } from "./coins";
+import { COINS, COIN_NAMES, type CoinValue, coin, coinPicture, paidWith, drawerFor, fewestCoins, nextStop } from "./coins";
 import { CUSTOMERS } from "./customers";
 import { room } from "./decor";
 import { GOODS } from "./goods";
@@ -24,6 +24,8 @@ const SETTLE_MS = 600;
 /** With nothing clicked for this long, the fairy offers help. No clock is ever shown. */
 const STUCK_MS = 25_000;
 const MOST_COINS = 20;
+/** Extra royal coins for giving change with as few coins as possible. */
+const NEAT_BONUS = 2;
 
 const drawingOf = (drawing: string) => `<svg viewBox="-64 -66 128 128" aria-hidden="true">${drawing}</svg>`;
 const goodPicture = (item: number) => `<svg viewBox="-56 -56 112 112" aria-hidden="true">${GOODS[item]!.drawing}</svg>`;
@@ -88,14 +90,19 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
     const { plural, drawing } = GOODS[current.items[0]!]!;
     const kind = kindOf(skill);
     const paying = kind === "pay";
+    /** The first step of giving change: she takes it out of the cash drawer. */
+    const giving = kind === "change" && order.rung === WITH_COINS;
+    /** The coins she handles are the answer, so there is nothing to choose or type. */
+    const byHand = paying || giving;
+    const till = giving ? drawerFor(a) : COINS;
     const { question, sign, fact, bill } = {
       pay: { question: `${firstName} wants a ${names[0]}. Count out ${a} coins!`, sign: "", fact: `That makes ${a}.`, bill: a },
       add: { question: `${firstName} wants a ${names[0]} and a ${names[1]}. How much altogether?`, sign: "+", fact: `${a} and ${b} make ${answer}.`, bill: answer },
-      change: { question: `The ${names[0]} costs ${b}. ${firstName} pays ${a}. How much change?`, sign: "−", fact: `${a} take away ${b} leaves ${answer}.`, bill: b },
+      change: { question: `The ${names[0]} costs ${b}. ${firstName} pays ${a}. ${giving ? "Give the change!" : "How much change?"}`, sign: "−", fact: `${a} take away ${b} leaves ${answer}.`, bill: b },
       times: { question: `${firstName} wants ${a} ${plural}. They cost ${b} each. How much altogether?`, sign: "×", fact: `${a} times ${b} makes ${answer}.`, bill: answer },
       share: { question: `Share ${a} ${plural} equally between ${b} boxes. How many in each?`, sign: "÷", fact: `${a} shared between ${b} is ${answer} each.`, bill: a },
     }[kind];
-    const guide = paying ? null : guideFor(order, { customer: firstName, names, plural, drawing });
+    const guide = byHand ? null : guideFor(order, { customer: firstName, names, plural, drawing });
     const priced = (item: number, label: string | number) => `<div class="ware">${goodPicture(item)}<span class="price">${label}</span></div>`;
     const wares = {
       pay: () => priced(current.items[0]!, a),
@@ -159,7 +166,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
 
     const wrong = (given: number, button?: HTMLButtonElement) => {
       misses += 1;
-      if (!paying && !current.missed && !current.helped && secondsSoFar() < RUSHED_SECONDS) current.rushed = true;
+      if (!byHand && !current.missed && !current.helped && secondsSoFar() < RUSHED_SECONDS) current.rushed = true;
       current.missed = true;
       current.seconds = secondsSoFar();
       save(progress);
@@ -168,6 +175,10 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       if (paying) {
         const gap = given < a ? "A few more!" : "Take some back!";
         announce("hint", `That makes ${given}.`, misses > 1 && !guided ? "Shall we do it together? Click Help me!" : `We need ${a}. ${gap}`);
+      } else if (giving) {
+        drawTray();
+        const together = misses > 1 && !guided ? "Shall we do it together? Click Help me!" : `${b} and ${given} make ${b + given}, but ${firstName} paid ${a}.`;
+        announce("hint", given < answer ? "A bit more, please!" : "Oh, that’s too much!", together);
       } else {
         if (counted === null) showCoins(null);
         announce("hint", "Not quite.", misses > 1 && counted === null ? "Shall we do it together? Click Help me!" : guide!.hint);
@@ -210,11 +221,13 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
         ...(current.rushed && { rushed: true as const }),
         at: Date.now(),
       });
+      const neat = giving && result === "right" && answer >= 5 && tray.length === fewestCoins(answer, till);
       const learned = progress.ladder.skill;
       progress.ladder = recordResult(progress.ladder, order, result);
       const climbed = progress.ladder.skill > learned;
-      progress.coins += bill;
-      progress.today += bill;
+      const earned = bill + (neat ? NEAT_BONUS : 0);
+      progress.coins += earned;
+      progress.today += earned;
       progress.served += 1;
       progress.gift = GIFTS.includes(progress.served);
       progress.special = progress.served === SPECIAL_AFTER;
@@ -222,7 +235,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       save(progress);
 
       const praise = climbed ? "New skill!" : result === "right" ? PRAISE[progress.served % PRAISE.length]! : result === "helped" ? "Asking is clever!" : "You kept trying!";
-      announce("good", praise, climbed ? `You can ${SKILLS[learned]!.name.toLowerCase().replace(/^change/, "give change")}!` : fact);
+      announce("good", praise, climbed ? `You can ${SKILLS[learned]!.name.toLowerCase().replace(/^change/, "give change")}!` : giving ? `${b} and ${answer} make ${a}.${neat ? ` So few coins! ${NEAT_BONUS} extra for you.` : ""}` : fact);
       const show = climbed ? "fireworks" : result === "right" ? nextShow() : "thumbs-up";
       celebrate(stage, show, climbed ? "big" : "small");
       playSound(climbed ? "streak" : "right");
@@ -251,6 +264,21 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
     const tray: CoinValue[] = [];
     const inTray = () => tray.reduce((sum: number, value) => sum + value, 0);
     const drawTray = () => {
+      if (giving) {
+        // After a miss or with help, the total counts up from the bill.
+        const counting = guided || misses > 0;
+        const reached = b + inTray();
+        picture.innerHTML = `<div class="tray${tray.length > 10 ? " many" : ""}" role="img" aria-label="${tray.length} coins for ${firstName}">
+          ${counting ? `<span class="reached">${b}</span>` : ""}${tray.map(coinPicture).join("")}${counting && tray.length ? `<span class="reached now">${reached}</span>` : ""}
+          ${tray.length ? "" : `<span class="put-here">Put ${firstName}’s change here</span>`}</div>`;
+        if (!guided) return;
+        const stop = nextStop(reached, a);
+        const coinToTry = [...till].reverse().find((value) => value <= stop - reached);
+        if (reached === a) announce("hint", `${a}!`, "That’s what was paid. Now click Give change.");
+        else if (reached > a) announce("hint", "Oops, too many!", "Take one back.");
+        else announce("hint", tray.length ? `${reached} so far.` : `Start at ${b}.`, `Count up to ${stop}. Try a ${COIN_NAMES[coinToTry!]} ${coinToTry}.`);
+        return;
+      }
       picture.innerHTML = `<div class="tray" role="img" aria-label="${tray.length} coins on the counter">${tray.map(coinPicture).join("")}</div>`;
       if (!guided) return;
       const left = a - inTray();
@@ -261,17 +289,46 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       else announce("hint", `${inTray()} so far.`, `${left} more to go. Try a ${COIN_NAMES[biggest!]} ${biggest}.`);
     };
     const offerCoins = () => {
-      choices.className = "choices purse";
+      choices.className = `choices purse${giving ? " giving" : ""}`;
       choices.innerHTML = `
         <button class="big-button back" type="button">Take one back</button>
-        ${COINS.map((value) => `<button class="coin-button" type="button" data-coin="${value}" aria-label="Add a ${COIN_NAMES[value]} ${value}">${coinPicture(value)}</button>`).join("")}
-        <button class="big-button pay" type="button">Pay</button>`;
+        <div class="till">${till.map((value) => `<button class="coin-button" type="button" data-coin="${value}" aria-label="Add a ${COIN_NAMES[value]} ${value}">${coinPicture(value)}</button>`).join("")}</div>
+        <button class="big-button pay" type="button">${giving ? "Give change" : "Pay"}</button>`;
       for (const button of choices.querySelectorAll<HTMLElement>("[data-coin]")) {
-        button.addEventListener("click", () => {
+        const add = () => {
           if (tray.length >= MOST_COINS) return say("The counter is full! Take some coins back.");
           tray.push(Number(button.dataset.coin) as CoinValue);
           playSound("plant");
           drawTray();
+        };
+        const face = button.querySelector<SVGElement>("svg")!;
+        let from: PointerEvent | null = null;
+        /** Dropping a coin may also count as a click, which must not add another. */
+        let droppedAt = -Infinity;
+        button.addEventListener("click", (event) => {
+          if (event.timeStamp - droppedAt > SETTLE_MS) add();
+        });
+        // A coin can also be dragged across.
+        button.addEventListener("pointerdown", (event) => {
+          if (button.matches(":disabled")) return;
+          from = event;
+          button.setPointerCapture(event.pointerId);
+        });
+        button.addEventListener("pointermove", (event) => {
+          if (from) face.style.transform = `translate(${event.clientX - from.clientX}px, ${event.clientY - from.clientY}px)`;
+        });
+        const letGo = () => {
+          from = null;
+          face.style.transform = "";
+        };
+        button.addEventListener("pointercancel", letGo);
+        button.addEventListener("pointerup", (event) => {
+          if (!from) return;
+          letGo();
+          const box = picture.getBoundingClientRect();
+          if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
+          droppedAt = event.timeStamp;
+          add();
         });
       }
       find(".back").addEventListener("click", () => {
@@ -279,6 +336,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       });
       find(".pay").addEventListener("click", () => {
         if (tray.length > 0) check(inTray());
+        else say(giving ? "Take some coins from the drawer first!" : "Choose some coins first!");
       });
       drawTray();
     };
@@ -328,7 +386,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
       const already = current.helped && help.dataset.step === "2";
       if (already) return startCounting();
       askedForHelp();
-      if (paying) {
+      if (byHand) {
         guided = true;
         tray.length = 0;
         help.remove();
@@ -343,7 +401,7 @@ export function playBakery(host: HTMLElement, { progress, save }: GameContext<Ba
 
     say(question);
     watch.restart();
-    if (paying) offerCoins();
+    if (byHand) offerCoins();
     else {
       if (order.rung === WITH_COINS) showCoins(null);
       offerAnswers();

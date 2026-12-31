@@ -174,3 +174,12 @@ The owner tried the game on an iPhone: Next was off the edge of the screen, and 
 - Once she is right, the wrong answers disappear on phones to make room for Next.
 - Special orders say what to do at each step, show a faint piece where it goes, and allow dragging. **All done!** explains what is missing instead of being switched off.
 - Lesson: a switched-off button needs a visible reason.
+
+### The cash drawer
+
+Asked for by the owner: change from the shopkeeper's side, handed over in coins.
+
+- It is the first step of each change skill, replacing choices with coins on show. Half of the change sums that look back at learned skills use it too, so players who already know change still meet it.
+- The running total stays hidden until a miss or **Help me**, so she has to think first. A miss says what the coins add up to and leaves them on the counter to fix.
+- The fewest possible coins, right first time, earn 2 extra royal coins when the change is 5 or more.
+- Ideas for later: a helper gives wrong change and she spots it; a customer pays 23 for something that costs 18 to get one 5 back.

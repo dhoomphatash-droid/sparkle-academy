@@ -81,6 +81,66 @@ test("help with adding counts on through ten, and she finishes the sum herself",
   expect(ladder.stats["add-20"].helped).toBe(1);
 });
 
+test("change is handed over from the cash drawer", async ({ page }) => {
+  await openAt(page, { skill: 4, a: 20, b: 13, rung: 0 }, { coins: 50 });
+  await expect(status(page)).toHaveText("The cupcake costs 13. Biscuit pays 20. Give the change!");
+  const give = page.getByRole("button", { name: "Give change" });
+  await give.click();
+  await expect(status(page)).toContainText("from the drawer first");
+  const coin = (value: number) => page.locator(`[data-coin="${value}"]`);
+  await coin(5).click();
+  // The total isn't given away until she needs it.
+  await expect(page.locator(".reached")).toHaveCount(0);
+  await give.click();
+  await expect(status(page)).toHaveText("A bit more, please! 13 and 5 make 18, but Biscuit paid 20.");
+  await expect(page.locator(".reached.now")).toHaveText("18");
+  await coin(5).click();
+  await give.click();
+  await expect(status(page)).toContainText("Oh, that’s too much!");
+  await page.getByRole("button", { name: "Take one back" }).click();
+  await coin(1).click();
+  await coin(1).click();
+  await give.click();
+  await expect(status(page)).toHaveText("You kept trying! 13 and 7 make 20.");
+  await expect(page.locator(".sum")).toHaveText("20 − 13 = 7");
+  expect((await saved(page))["royal-bakery"].coins).toBe(63);
+});
+
+test("any coins can make the change, and the fewest earn a little extra", async ({ page }) => {
+  await openAt(page, { skill: 3, a: 10, b: 4, rung: 0 }, { coins: 50 });
+  for (let i = 0; i < 6; i++) await page.locator('[data-coin="1"]').click();
+  await page.getByRole("button", { name: "Give change" }).click();
+  await expect(status(page)).toContainText("4 and 6 make 10.");
+  expect((await saved(page))["royal-bakery"].coins).toBe(54);
+
+  await page.evaluate(() => localStorage.clear());
+  await openAt(page, { skill: 3, a: 10, b: 4, rung: 0 }, { coins: 50 });
+  // Dragged over: each lands once.
+  for (const value of [5, 1]) {
+    await page.locator(`[data-coin="${value}"]`).hover();
+    await page.mouse.down();
+    await page.locator(".tray").hover();
+    await page.mouse.up();
+  }
+  await expect(page.locator(".tray svg")).toHaveCount(2);
+  await page.getByRole("button", { name: "Give change" }).click();
+  await expect(status(page)).toContainText("2 extra for you.");
+  expect((await saved(page))["royal-bakery"].coins).toBe(56);
+});
+
+test("help with the cash drawer counts up from the price", async ({ page }) => {
+  await openAt(page, { skill: 7, a: 100, b: 48, rung: 0 });
+  await help(page).click();
+  await expect(status(page)).toHaveText("Start at 48. Count up to 50. Try a bronze 1.");
+  await page.locator('[data-coin="1"]').click();
+  await page.locator('[data-coin="1"]').click();
+  await expect(status(page)).toHaveText("50 so far. Count up to 100. Try a ruby 50.");
+  await page.locator('[data-coin="50"]').click();
+  await expect(status(page)).toContainText("Now click Give change.");
+  await page.getByRole("button", { name: "Give change" }).click();
+  await expect(status(page)).toContainText("Asking is clever!");
+});
+
 test("help with change counts up from the bill", async ({ page }) => {
   await openAt(page, { skill: 3, a: 10, b: 7, rung: 2 });
   await expect(status(page)).toHaveText("The cupcake costs 7. Biscuit pays 10. How much change?");
